@@ -67,9 +67,8 @@ const sections: LegalSection[] = [
         </p>
         <p>
           That fingerprint is anchored in our registry contract on the Arc
-          network selected when the invoice is created. Testnet invoices use{" "}
-          <strong>Arc Testnet</strong>, and mainnet invoices use{" "}
-          <strong>Arc Mainnet</strong>. An approved viewer
+          network the invoice was created on: <strong>Arc Mainnet</strong>,
+          or <strong>Arc Testnet</strong> for test invoices. An approved viewer
           can unseal the invoice, recompute the fingerprint locally, and
           compare it with the onchain record. If they match, the document is
           exactly what was sealed - no trust in Envelo required.
@@ -82,18 +81,18 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Testnet payments use test USDC on Arc Testnet and built-in wallets.
-          Mainnet payments use real USDC on Arc Mainnet. The client pays from
-          their own browser wallet straight to the sender&apos;s linked payout
-          wallet. On testnet, the sender pays the anchor fee from their
-          built-in wallet. Envelo pays the small mainnet anchor fee and never
-          holds real funds. Both sides can check settlement on the
-          invoice&apos;s block explorer.
+          Payments use real USDC on Arc Mainnet. The client pays from their
+          own browser wallet straight to the sender&apos;s linked payout
+          wallet. Envelo pays the small anchor fee and never holds the funds.
+          Both sides can check settlement on the invoice&apos;s block
+          explorer.
         </p>
         <ul>
           <li>
-            <strong>Test USDC has no real-world value.</strong> Only use it for
-            testnet invoices on Arc Testnet.
+            <strong>Want to try it first?</strong> Turn on{" "}
+            <em>Show testnet</em> in Wallet settings to create test invoices
+            on Arc Testnet with free test USDC and a built-in wallet. Test
+            USDC has no real-world value.
           </li>
           <li>
             Payment amounts and wallet addresses are public onchain.
@@ -154,7 +153,7 @@ export default function HowItWorks() {
       badgeLabel="The Mechanics of Trust"
       title="How Envelo Works"
       titleTestId="text-how-it-works-title"
-      intro="Envelo encrypts sensitive invoice details in your browser, then anchors a verifiable fingerprint on Arc Testnet or Arc Mainnet. The document stays sealed; the proof remains public."
+      intro="Envelo encrypts sensitive invoice details in your browser, then anchors a verifiable fingerprint on Arc Mainnet. The document stays sealed; the proof remains public."
       lastUpdated="September 1, 2026"
       summaryItems={[
         <>
@@ -172,8 +171,8 @@ export default function HowItWorks() {
           document never changed.
         </>,
         <>
-          Payments are public USDC transactions on Arc. Testnet uses test USDC;
-          mainnet uses real USDC. Amounts and addresses are{" "}
+          Payments are public USDC transactions on Arc Mainnet. Amounts and
+          addresses are{" "}
           <strong>visible onchain</strong>.
         </>,
       ]}
