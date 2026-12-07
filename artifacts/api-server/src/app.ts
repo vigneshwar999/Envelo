@@ -15,6 +15,7 @@ import {
 } from "./middlewares/clerkProxyMiddleware";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { ChainBusyError } from "./chain/sendLock";
 
 const app: Express = express();
 
@@ -78,6 +79,12 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({
       error: `Invalid request${where ? ` (${where})` : ""}: ${first?.message ?? "validation failed"}`,
     });
+    return;
+  }
+  if (err instanceof ChainBusyError) {
+    // Turned away before signing: nothing was sent, safe to retry.
+    res.setHeader("Retry-After", "5");
+    res.status(503).json({ error: err.message });
     return;
   }
   req.log.error({ err }, "Unhandled error");

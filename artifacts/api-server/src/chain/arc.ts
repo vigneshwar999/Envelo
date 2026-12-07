@@ -34,6 +34,12 @@ import { logger } from "../lib/logger";
 import { fmt2 } from "../lib/serializers";
 import { REGISTRY_ABI } from "./registryArtifact";
 import {
+  ChainBusyError,
+  isLockTimeout,
+  ORPHANED_LOCK_RELEASE_MS,
+  remainingWaitMs,
+} from "./sendLock";
+import {
   ARC_MAINNET,
   ARC_TESTNET,
   REGISTRY_VERSION,
@@ -426,15 +432,40 @@ async function submitSignedTransaction(
 // serialization across API instances, preventing two servers from spending
 // the same custodial or operator nonce concurrently. The two networks never
 // share a nonce space, so they queue independently.
+//
+// Both waits share one budget (SEND_LOCK_WAIT_MS, see sendLock.ts). A send
+// that cannot get its turn in time fails with ChainBusyError before anything
+// is signed, and a lock left behind by a dead process is released by the
+// database after ORPHANED_LOCK_RELEASE_MS of idle time.
 const txQueues = new Map<number, Promise<unknown>>();
 function enqueueTx<T>(network: ArcNetwork, fn: () => Promise<T>): Promise<T> {
-  const run = () =>
-    db.transaction(async (tx) => {
+  const queuedAt = Date.now();
+  const run = (): Promise<T> => {
+    const waitMs = remainingWaitMs(queuedAt, Date.now());
+    if (waitMs <= 0) return Promise.reject(new ChainBusyError());
+    return db.transaction(async (tx) => {
+      // set_config(..., true) applies only to this transaction.
       await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(${network.chainId}, ${731_504})`,
+        sql`SELECT set_config('lock_timeout', ${`${waitMs}ms`}, true),
+                   set_config('idle_in_transaction_session_timeout', ${`${ORPHANED_LOCK_RELEASE_MS}ms`}, true)`,
       );
+      try {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(${network.chainId}, ${731_504})`,
+        );
+      } catch (err) {
+        if (isLockTimeout(err)) {
+          logger.warn(
+            { network: network.key, waitMs },
+            "Send lock busy; request turned away before signing",
+          );
+          throw new ChainBusyError();
+        }
+        throw err;
+      }
       return fn();
     });
+  };
   const queue = txQueues.get(network.chainId) ?? Promise.resolve();
   const next = queue.then(run, run);
   txQueues.set(
