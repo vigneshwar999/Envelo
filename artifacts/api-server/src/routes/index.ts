@@ -9,6 +9,7 @@ import demoBootstrapRouter from "./demoBootstrap";
 import ghostCleanupRouter from "./ghostCleanup";
 import anchorRecoveryRouter from "./anchorRecovery";
 import dbKeepAliveRouter from "./dbKeepAlive";
+import publicMetricsRouter from "./publicMetrics";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -24,6 +25,8 @@ router.use(ghostCleanupRouter);
 // Vercel Cron authenticates with its own secret, before user-session middleware.
 router.use(anchorRecoveryRouter);
 router.use(dbKeepAliveRouter);
+// Signed-out Explore page numbers: aggregate, public data only.
+router.use(publicMetricsRouter);
 router.use(requireAuth);
 router.use(usersRouter);
 router.use(invoicesRouter);

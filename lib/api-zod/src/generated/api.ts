@@ -18,6 +18,41 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * No sign-in needed. Chain fields are read from Arc Mainnet at request time; totals count mainnet invoices whose anchors Arc confirmed, excluding demo and test accounts. Cached for about a minute.
+ * @summary Live Envelo activity on Arc Mainnet, for the public Explore page
+ */
+export const GetPublicMetricsResponse = zod.object({
+  "network": zod.object({
+  "name": zod.string(),
+  "chainId": zod.number(),
+  "explorerBaseUrl": zod.string(),
+  "registryAddress": zod.string().nullable(),
+  "registryUrl": zod.string().nullable().describe('The registry contract on the explorer, where every anchor and payment can be checked.')
+}),
+  "chain": zod.object({
+  "reachable": zod.boolean(),
+  "latestBlock": zod.string().nullable().describe('Latest Arc Mainnet block number, as a decimal string.'),
+  "rpcLatencyMs": zod.number().nullable().describe('How long Arc\'s RPC took to answer, measured by the server.'),
+  "registryDeployed": zod.boolean().nullable().describe('Whether the registry address holds contract code. Null when Arc could not be reached.')
+}),
+  "totals": zod.object({
+  "invoicesAnchored": zod.number(),
+  "invoicesPaid": zod.number(),
+  "usdcSettled": zod.string().describe('Total USDC paid through mainnet invoices, two decimals.')
+}),
+  "recent": zod.array(zod.object({
+  "kind": zod.enum(['anchored', 'paid']),
+  "txHash": zod.string(),
+  "txUrl": zod.string(),
+  "block": zod.string().nullable(),
+  "amountUsdc": zod.string().nullable().describe('Set for payments only.'),
+  "at": zod.coerce.date().nullable()
+})).describe('Up to five latest mainnet anchors and payments, newest first.'),
+  "generatedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary The signed-in user's profile, or 404 until the first sync
  */
 export const GetMeResponse = zod.object({

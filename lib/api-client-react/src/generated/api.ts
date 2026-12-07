@@ -43,6 +43,7 @@ import type {
   PaymentSubmittedInput,
   PaymentSubmittedResult,
   PayoutAddressInput,
+  PublicMetrics,
   PushTokenInput,
   PushTokenRegistration,
   ResetKeyInput,
@@ -153,6 +154,84 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getHealthCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicMetricsUrl = () => {
+
+
+
+
+  return `/api/public/metrics`
+}
+
+/**
+ * No sign-in needed. Chain fields are read from Arc Mainnet at request time; totals count mainnet invoices whose anchors Arc confirmed, excluding demo and test accounts. Cached for about a minute.
+ * @summary Live Envelo activity on Arc Mainnet, for the public Explore page
+ */
+export const getPublicMetrics = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicMetrics> => {
+
+  return customFetch<PublicMetrics>(getGetPublicMetricsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicMetricsQueryKey = () => {
+    return [
+    `/api/public/metrics`
+    ] as const;
+    }
+
+
+export const getGetPublicMetricsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicMetrics>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicMetrics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicMetricsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicMetrics>>> = ({ signal }) => getPublicMetrics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicMetrics>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicMetricsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicMetrics>>>
+export type GetPublicMetricsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Live Envelo activity on Arc Mainnet, for the public Explore page
+ */
+
+export function useGetPublicMetrics<TData = Awaited<ReturnType<typeof getPublicMetrics>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicMetrics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicMetricsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
