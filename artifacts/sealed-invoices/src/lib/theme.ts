@@ -53,9 +53,9 @@ export function useThemePreference(): ThemePreference {
   return useSyncExternalStore(subscribe, snapshot, () => 'dark');
 }
 
-/** Screens redesigned for both themes. `/invoices/new` is not one yet. */
+/** Screens redesigned for both themes: the dashboard, new invoice, and invoice pages. */
 export function isThemedRoute(location: string): boolean {
-  return /^\/dashboard\/?$/.test(location) || /^\/invoices\/(?!new$)[^/]+\/?$/.test(location);
+  return /^\/dashboard\/?$/.test(location) || /^\/invoices\/[^/]+\/?$/.test(location);
 }
 
 /** Pure rule: light only when chosen AND the current screen supports it. */
