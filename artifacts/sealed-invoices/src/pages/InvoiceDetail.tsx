@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import { VaultBackground } from '@/components/vault/VaultBackground';
 import { useThemedScreen } from '@/lib/theme';
 import { formatUsdc, shortHash } from '@/lib/vaultFormat';
+import { ghostButton, statusPillClass } from '@/lib/vaultStyles';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -390,9 +391,7 @@ export function InvoiceDetail() {
               <span className="hidden sm:inline"> · billed to {invoice.clientName}</span>
             </h1>
             <span
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
-                paid ? 'bg-[color-mix(in_srgb,var(--v-ok)_14%,transparent)] text-[var(--v-ok)]' : 'vault-soft text-[var(--v-ink2)]'
-              }`}
+              className={statusPillClass(paid)}
               data-testid="badge-invoice-status"
             >
               {paid ? 'Paid' : 'Awaiting Payment'}
@@ -944,9 +943,6 @@ export function InvoiceDetail() {
     </div>
   );
 }
-
-const ghostButton =
-  'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[var(--v-line2)] px-4 py-2 text-[13px] font-medium text-[var(--v-ink)] transition-colors hover:bg-[var(--v-soft)] disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring vault-ghost';
 
 function ProofChip({
   label,

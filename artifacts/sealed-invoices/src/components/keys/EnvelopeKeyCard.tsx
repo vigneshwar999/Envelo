@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { useMe } from '@/context/UserContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ctaButton } from '@/lib/vaultStyles';
 import { BackupKeyDialog } from './BackupKeyDialog';
 import { RestoreKeyDialog } from './RestoreKeyDialog';
 import { RotateKeyDialog } from './RotateKeyDialog';
@@ -20,50 +19,49 @@ export function EnvelopeKeyCard() {
   const [rotateOpen, setRotateOpen] = useState(false);
 
   return (
-    <Card
+    <section
       data-testid="card-envelope-key"
-      className={keyStatus === 'needs-restore' 
-        ? 'border-amber-500/30 bg-amber-500/5 backdrop-blur-md shadow-xl transition-all' 
-        : 'bg-white/5 border-white/10 backdrop-blur-md shadow-xl transition-all'}
+      className={`vault-card p-6 ${keyStatus === 'needs-restore' ? '!border-amber-500/40' : ''}`}
+      aria-labelledby="envelope-key-heading"
     >
-      <CardHeader className="pb-4">
-        <CardTitle className="text-lg font-medium flex items-center gap-2">
-          <KeyRound className="h-5 w-5 text-primary" /> Envelope Key
-        </CardTitle>
-        <CardDescription className="text-xs text-muted-foreground/80">
-          Controls access to invoices sealed for you.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+      <h2 id="envelope-key-heading" className="flex items-center gap-2 font-serif text-lg font-semibold">
+        <KeyRound className="h-5 w-5 text-[var(--v-icon)]" /> Envelope key
+      </h2>
+      <p className="mt-1 text-xs text-[var(--v-muted)]">
+        Controls access to invoices sealed for you.
+      </p>
+
+      <div className="mt-5">
         {keyStatus === 'checking' || !me ? (
           <Skeleton className="h-24 w-full" />
         ) : keyStatus === 'ready' ? (
           <div className="space-y-4">
             <div
-              className="flex items-start gap-2.5 text-xs p-3 rounded-lg border border-primary/20 bg-primary/5 text-foreground/90"
+              className="vault-soft flex items-start gap-2.5 rounded-xl p-3 text-xs text-[var(--v-ink2)]"
               data-testid="text-key-status"
             >
-              <ShieldCheck className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--v-ok)]" />
               <p className="leading-relaxed">
                 Your envelope key is ready on this browser.
               </p>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs leading-relaxed text-[var(--v-muted)]">
               Save a protected backup so you can restore access if you change
               devices or clear this browser.
             </p>
             <div className="space-y-3 pt-1">
-              <Button
-                className="w-full font-medium"
+              <button
+                type="button"
+                className={`${ctaButton} w-full`}
                 onClick={() => setBackupOpen(true)}
                 data-testid="button-backup-key"
               >
                 Back up key
-              </Button>
-              <div className="flex items-center justify-between border-t border-white/5 px-1 pt-3">
+              </button>
+              <div className="flex items-center justify-between border-t border-[var(--v-line)] px-1 pt-3">
                 <button
                   type="button"
-                  className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-xs font-medium text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
                   onClick={() => setRestoreOpen(true)}
                   data-testid="button-restore-key"
                 >
@@ -71,7 +69,7 @@ export function EnvelopeKeyCard() {
                 </button>
                 <button
                   type="button"
-                  className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-xs font-medium text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
                   onClick={() => setRotateOpen(true)}
                   data-testid="button-rotate-key"
                 >
@@ -83,29 +81,30 @@ export function EnvelopeKeyCard() {
         ) : (
           <div className="space-y-4">
             <div
-              className="flex items-start gap-2.5 text-xs p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-200"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-[var(--v-warn)]"
               data-testid="text-key-status"
             >
-              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="leading-relaxed">
                 An envelope key is needed on this browser.
               </p>
             </div>
-            <p className="text-xs text-muted-foreground/80">
+            <p className="text-xs leading-relaxed text-[var(--v-muted)]">
               Restore your key from a backup file to unlock your invoices on this device.
             </p>
             <div className="pt-1">
-              <Button
-                className="w-full font-medium"
+              <button
+                type="button"
+                className={`${ctaButton} w-full`}
                 onClick={() => setRestoreOpen(true)}
                 data-testid="button-restore-key"
               >
                 Restore my key
-              </Button>
+              </button>
             </div>
           </div>
         )}
-      </CardContent>
+      </div>
       {me && (
         <>
           <BackupKeyDialog open={backupOpen} onOpenChange={setBackupOpen} userId={me.id} />
@@ -113,6 +112,6 @@ export function EnvelopeKeyCard() {
           <RotateKeyDialog open={rotateOpen} onOpenChange={setRotateOpen} />
         </>
       )}
-    </Card>
+    </section>
   );
 }
