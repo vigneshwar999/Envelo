@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db, invoicesTable, usersTable } from "@workspace/db";
 import { GetPublicMetricsResponse } from "@workspace/api-zod";
-import { ARC_MAINNET, type ArcNetwork } from "../chain/networks";
+import { ARC_MAINNET, mainnetAvailability, type ArcNetwork } from "../chain/networks";
 import { logger } from "../lib/logger";
 import { fmt2 } from "../lib/serializers";
 
@@ -156,6 +156,7 @@ async function buildMetrics(network: ArcNetwork = ARC_MAINNET) {
       chainId: network.chainId,
       explorerBaseUrl: network.explorerBaseUrl,
       registryAddress: registry,
+      mainnetEnabled: mainnetAvailability().enabled,
       registryUrl: registry
         ? `${network.explorerBaseUrl.replace(/\/+$/, "")}/address/${registry}`
         : null,

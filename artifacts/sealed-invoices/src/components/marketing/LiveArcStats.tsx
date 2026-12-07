@@ -10,9 +10,10 @@ import { Anchor, ArrowUpRight, CheckCircle2 } from "lucide-react";
 // fields are read live from Arc Mainnet; totals are confirmed mainnet
 // invoices. Every activity row links to its transaction on the explorer.
 
-export function usePublicMetrics() {
+export function usePublicMetrics(enabled = true) {
   return useGetPublicMetrics({
     query: {
+      enabled,
       queryKey: getGetPublicMetricsQueryKey(),
       refetchInterval: 60_000,
       staleTime: 30_000,

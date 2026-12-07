@@ -17,4 +17,6 @@ export type PublicMetricsNetwork = {
      * @nullable
      */
   registryUrl: string | null;
+  /** True when new Arc Mainnet invoices can be created right now. */
+  mainnetEnabled: boolean;
 };

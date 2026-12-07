@@ -27,7 +27,8 @@ export const GetPublicMetricsResponse = zod.object({
   "chainId": zod.number(),
   "explorerBaseUrl": zod.string(),
   "registryAddress": zod.string().nullable(),
-  "registryUrl": zod.string().nullable().describe('The registry contract on the explorer, where every anchor and payment can be checked.')
+  "registryUrl": zod.string().nullable().describe('The registry contract on the explorer, where every anchor and payment can be checked.'),
+  "mainnetEnabled": zod.boolean().describe('True when new Arc Mainnet invoices can be created right now.')
 }),
   "chain": zod.object({
   "reachable": zod.boolean(),
