@@ -18,6 +18,8 @@ tags:
     description: Time-limited view access grants
   - name: chain
     description: Arc testnet status and anchoring
+  - name: public
+    description: Public, signed-out data
   - name: dashboard
     description: Aggregated overview data for the signed-in user
 paths:
@@ -34,6 +36,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /public/metrics:
+    get:
+      operationId: getPublicMetrics
+      tags: [public]
+      summary: Live Envelo activity on Arc Mainnet, for the public Explore page
+      description: >-
+        No sign-in needed. Chain fields are read from Arc Mainnet at request
+        time; totals count mainnet invoices whose anchors Arc confirmed,
+        excluding demo and test accounts. Cached for about a minute.
+      responses:
+        "200":
+          description: Public metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMetrics"
   /users/me:
     get:
       operationId: getMe
@@ -1794,6 +1812,62 @@ components:
         operatorLow:
           type: boolean
           description: Live only - true when the operator balance is below its configured floor, so anchoring is about to fail.
+    PublicMetrics:
+      type: object
+      required: [network, chain, totals, recent, generatedAt]
+      properties:
+        network:
+          type: object
+          required: [name, chainId, explorerBaseUrl, registryAddress, registryUrl]
+          properties:
+            name: { type: string }
+            chainId: { type: number }
+            explorerBaseUrl: { type: string }
+            registryAddress: { type: ["string", "null"] }
+            registryUrl:
+              type: ["string", "null"]
+              description: The registry contract on the explorer, where every anchor and payment can be checked.
+        chain:
+          type: object
+          required: [reachable, latestBlock, rpcLatencyMs, registryDeployed]
+          properties:
+            reachable: { type: boolean }
+            latestBlock:
+              type: ["string", "null"]
+              description: Latest Arc Mainnet block number, as a decimal string.
+            rpcLatencyMs:
+              type: ["number", "null"]
+              description: How long Arc's RPC took to answer, measured by the server.
+            registryDeployed:
+              type: ["boolean", "null"]
+              description: Whether the registry address holds contract code. Null when Arc could not be reached.
+        totals:
+          type: object
+          required: [invoicesAnchored, invoicesPaid, usdcSettled]
+          properties:
+            invoicesAnchored: { type: number }
+            invoicesPaid: { type: number }
+            usdcSettled:
+              type: string
+              description: Total USDC paid through mainnet invoices, two decimals.
+        recent:
+          type: array
+          description: Up to five latest mainnet anchors and payments, newest first.
+          items:
+            $ref: "#/components/schemas/PublicMetricsEvent"
+        generatedAt: { type: string, format: date-time }
+    PublicMetricsEvent:
+      type: object
+      required: [kind, txHash, txUrl, block, amountUsdc, at]
+      properties:
+        kind: { type: string, enum: [anchored, paid] }
+        txHash: { type: string }
+        txUrl: { type: string }
+        block: { type: ["string", "null"] }
+        amountUsdc:
+          type: ["string", "null"]
+          description: Set for payments only.
+        at: { type: ["string", "null"], format: date-time }
     ChainStatus:
       type: object
       required:

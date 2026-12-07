@@ -25,6 +25,12 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { Background } from "@/components/marketing/Background";
 import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import {
+  formatUsd,
+  LiveActivity,
+  LiveNetworkStats,
+  usePublicMetrics,
+} from "@/components/marketing/LiveArcStats";
+import {
   rememberExploreSignupIntent,
   trackEvent,
 } from "@/lib/analytics";
@@ -63,6 +69,7 @@ export default function Explore() {
   const { isSignedIn } = useUser();
   const [demoStarted, setDemoStarted] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
+  const metrics = usePublicMetrics();
 
   return (
     <div className="relative">
@@ -287,7 +294,7 @@ export default function Explore() {
                           Arc anchor
                         </span>
                         <span className="font-mono text-[10px] text-foreground/70">
-                          SHA-256 · 14ms
+                          SHA-256 · on Arc
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-3">
@@ -365,7 +372,7 @@ export default function Explore() {
                       Invoice settled
                     </span>
                     <span className="font-mono text-xs text-foreground/80">
-                      12.50 tUSDC
+                      12.50 USDC
                     </span>
                   </div>
                   <div className="ml-8 flex items-center justify-between rounded-xl border border-white/10 bg-[#0b0b0b]/90 px-4 py-3 shadow-xl">
@@ -460,17 +467,19 @@ export default function Explore() {
                   </div>
 
                   <p className="mb-1 text-center text-[9px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/60">
-                    Total volume
+                    Settled on Arc Mainnet
                   </p>
-                  <p className="mb-2 text-center text-[2rem] font-semibold tracking-tight text-foreground">
-                    $8,245.32
+                  <p className="mb-2 text-center text-[2rem] font-semibold tracking-tight text-foreground" data-testid="text-usdc-settled">
+                    {formatUsd(metrics.data?.totals.usdcSettled)}
                   </p>
                   <div className="mb-4 flex items-center justify-center gap-2">
                     <span className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                      +12.4%
+                      {metrics.data
+                        ? `${metrics.data.totals.invoicesPaid.toLocaleString("en-US")} paid`
+                        : "live"}
                     </span>
                     <span className="text-[10px] text-muted-foreground/60">
-                      this week
+                      USDC, all time
                     </span>
                   </div>
 
@@ -570,48 +579,7 @@ export default function Explore() {
             <div className="space-y-6">
               <ScrollReveal delay={0.15}>
                 <div className="rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-7 backdrop-blur-sm">
-                  <div className="mb-6 flex items-center justify-between">
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-gradient-to-b from-primary/30 to-primary/10 shadow-[0_0_24px_rgba(201,206,212,0.25)]">
-                        <Anchor className="h-5 w-5 text-primary" />
-                      </span>
-                      <div>
-                        <h3 className="text-base font-semibold tracking-tight text-foreground">
-                          Arc Network
-                        </h3>
-                        <p className="text-xs text-muted-foreground/70">
-                          Mainnet + Testnet
-                        </p>
-                      </div>
-                    </div>
-                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-status-pulse" />
-                  </div>
-                  <div className="mb-4 grid grid-cols-3 gap-2.5">
-                    <div className="rounded-xl border border-white/5 bg-white/[0.04] p-3.5">
-                      <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-                        Uptime
-                      </p>
-                      <p className="font-mono text-sm font-semibold text-foreground">
-                        99.99%
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-white/5 bg-white/[0.04] p-3.5">
-                      <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-                        Latency
-                      </p>
-                      <p className="font-mono text-sm font-semibold text-foreground">
-                        14ms
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-white/5 bg-white/[0.04] p-3.5">
-                      <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
-                        Anchors
-                      </p>
-                      <p className="font-mono text-sm font-semibold text-foreground">
-                        2.4K
-                      </p>
-                    </div>
-                  </div>
+                  <LiveNetworkStats data={metrics.data} isError={metrics.isError} />
                   <Link
                     href="/how-it-works"
                     className="group mb-6 flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-white/10"
@@ -640,53 +608,7 @@ export default function Explore() {
 
               <ScrollReveal delay={0.25}>
                 <div className="rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-7 backdrop-blur-sm">
-                  <div className="mb-5 flex items-center justify-between">
-                    <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/60">
-                      Live logs
-                    </p>
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary animate-status-pulse" />
-                  </div>
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/20 bg-cyan-400/10">
-                        <FileText className="h-4 w-4 text-cyan-400" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">
-                          Invoice sealed
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-muted-foreground/60">
-                          0x8f3a…42a · just now
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10">
-                        <Anchor className="h-4 w-4 text-violet-400" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">
-                          Anchor confirmed
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-muted-foreground/60">
-                          block #18,204 · 12s ago
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/20 bg-emerald-400/10">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">
-                          Payment settled
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-muted-foreground/60">
-                          12.50 tUSDC · 2m ago
-                        </p>
-                      </div>
-                    </div>
-                  </div>
+                  <LiveActivity data={metrics.data} isError={metrics.isError} />
                 </div>
               </ScrollReveal>
             </div>

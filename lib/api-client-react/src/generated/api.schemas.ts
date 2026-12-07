@@ -792,6 +792,77 @@ export interface ChainNetworkStatus {
   operatorLow?: boolean;
 }
 
+export type PublicMetricsNetwork = {
+  name: string;
+  chainId: number;
+  explorerBaseUrl: string;
+  /** @nullable */
+  registryAddress: string | null;
+  /**
+     * The registry contract on the explorer, where every anchor and payment can be checked.
+     * @nullable
+     */
+  registryUrl: string | null;
+};
+
+export type PublicMetricsChain = {
+  reachable: boolean;
+  /**
+     * Latest Arc Mainnet block number, as a decimal string.
+     * @nullable
+     */
+  latestBlock: string | null;
+  /**
+     * How long Arc's RPC took to answer, measured by the server.
+     * @nullable
+     */
+  rpcLatencyMs: number | null;
+  /**
+     * Whether the registry address holds contract code. Null when Arc could not be reached.
+     * @nullable
+     */
+  registryDeployed: boolean | null;
+};
+
+export type PublicMetricsTotals = {
+  invoicesAnchored: number;
+  invoicesPaid: number;
+  /** Total USDC paid through mainnet invoices, two decimals. */
+  usdcSettled: string;
+};
+
+export type PublicMetricsEventKind = typeof PublicMetricsEventKind[keyof typeof PublicMetricsEventKind];
+
+
+export const PublicMetricsEventKind = {
+  anchored: 'anchored',
+  paid: 'paid',
+} as const;
+
+export interface PublicMetricsEvent {
+  kind: PublicMetricsEventKind;
+  txHash: string;
+  txUrl: string;
+  /** @nullable */
+  block: string | null;
+  /**
+     * Set for payments only.
+     * @nullable
+     */
+  amountUsdc: string | null;
+  /** @nullable */
+  at: string | null;
+}
+
+export interface PublicMetrics {
+  network: PublicMetricsNetwork;
+  chain: PublicMetricsChain;
+  totals: PublicMetricsTotals;
+  /** Up to five latest mainnet anchors and payments, newest first. */
+  recent: PublicMetricsEvent[];
+  generatedAt: string;
+}
+
 export interface ChainStatus {
   /** The sandbox network's name (kept for older clients; see chains for both networks). */
   network: string;
