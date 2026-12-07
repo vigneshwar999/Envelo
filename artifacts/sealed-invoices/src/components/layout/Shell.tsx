@@ -8,6 +8,8 @@ import {
 } from "@workspace/api-client-react";
 import { usePublicMetrics } from "@/components/marketing/LiveArcStats";
 import { cn } from "@/lib/utils";
+import { isThemedRoute } from "@/lib/theme";
+import { ThemeToggle } from "@/components/vault/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +45,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const dashboardActive =
     location === "/dashboard" || location.startsWith("/invoices/");
+  const themedScreen = isThemedRoute(location);
   const isMarketingRoute = [
     "/",
     "/explore",
@@ -55,7 +58,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-transparent font-sans flex flex-col">
       {/* Nebula floating pill navbar */}
       <header className="fixed top-0 inset-x-0 z-40 flex justify-center px-3 pt-3 sm:pt-4 pointer-events-none">
-        <div className="pointer-events-auto flex h-[52px] w-full max-w-fit items-center gap-1 rounded-full border border-white/10 bg-[#0a0a0a]/90 pl-5 pr-2 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+        <div className="vault-pill pointer-events-auto flex h-[52px] w-full max-w-fit items-center gap-1 rounded-full pl-5 pr-2 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
           <Link
             href="/"
             className="group mr-2 flex shrink-0 items-center gap-2"
@@ -131,6 +134,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="ml-1 flex shrink-0 items-center gap-1.5">
+            {themedScreen && <ThemeToggle />}
             <div className="xl:hidden">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
