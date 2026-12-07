@@ -51,7 +51,6 @@ const footerGroups: Array<{ title: string; links: FooterLink[] }> = [
     links: [
       { label: "Docs" },
       { label: "Whitepaper" },
-      { label: "Faucet" },
     ],
   },
   {
@@ -208,11 +207,11 @@ export function SiteFooter() {
             </span>
           </div>
           <p className="max-w-2xl">
-            Testnet invoices use free test USDC and built-in wallets on Arc Testnet.
-            Mainnet invoices use real USDC on Arc Mainnet, paid from the
-            client&apos;s own wallet to the sender&apos;s own wallet. Envelo
-            pays the small mainnet anchor fee and never holds real funds. Payment
-            records are public onchain.
+            Invoices use real USDC on Arc Mainnet, paid from the client&apos;s
+            own wallet to the sender&apos;s own wallet. Envelo pays the small
+            anchor fee and never holds the funds. Payment records are public
+            onchain. A testnet sandbox with free test USDC is available in
+            Wallet settings.
           </p>
         </div>
       </div>

@@ -94,7 +94,7 @@ export default function Explore() {
 
           <p className="mx-auto mb-12 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-lg">
             Envelo seals sensitive invoice details in your browser, anchors
-            proof on Arc, and supports test USDC on testnet or real USDC on mainnet.
+            proof on Arc Mainnet, and lets clients pay in USDC straight to your wallet.
           </p>
 
           {isSignedIn ? (
@@ -170,7 +170,7 @@ export default function Explore() {
         <div className="mx-auto max-w-7xl space-y-10">
           <ScrollReveal className="flex flex-col items-center gap-5 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-muted-foreground/60">
-              Built for Arc Testnet and Arc Mainnet
+              Live on Arc Mainnet
             </p>
             <Link
               href="/how-it-works"
@@ -390,19 +390,17 @@ export default function Explore() {
                 Transparent settlement.
               </h3>
               <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                Testnet payments settle in{" "}
+                Payments settle in{" "}
                 <strong className="font-medium text-foreground">
-                  test USDC
+                  real USDC
                 </strong>{" "}
-                on Arc Testnet. Mainnet payments use real USDC on Arc Mainnet,
-                sent from the client&apos;s own wallet straight to the
-                sender&apos;s linked payout wallet.
+                on Arc Mainnet, sent from the client&apos;s own wallet straight
+                to the sender&apos;s linked payout wallet.
               </p>
               <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-                On testnet, the sender pays the anchor fee and the client pays
-                from their built-in wallet. For mainnet invoices, Envelo pays the
-                small anchor fee and never holds the payment funds. The client
-                pays from their own wallet.
+                Envelo pays the small anchor fee and never holds the payment
+                funds. Want to try it first? Turn on testnet in Wallet settings
+                and use free test USDC.
               </p>
               <div className="mt-auto">
                 <Link
@@ -589,10 +587,10 @@ export default function Explore() {
                   </Link>
                   <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
                     Privacy-grade sealing with public integrity checks and
-                    clear settlement records across Arc Testnet and Arc Mainnet.
+                    clear settlement records on Arc Mainnet.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {["AES-256-GCM", "SHA-256", "Test USDC", "USDC", "Chain 5042002", "Chain 5042"].map(
+                    {["AES-256-GCM", "SHA-256", "USDC", "Arc Mainnet", "Chain 5042"].map(
                       (chip) => (
                         <span
                           key={chip}
@@ -772,11 +770,12 @@ export default function Explore() {
                 </div>
                 <p className="text-sm leading-relaxed text-muted-foreground">
                   Records the fingerprint and anchor time, then wallet
-                  addresses, payment status, and amount when settled. Testnet invoices
-                  use Arc Testnet, Chain ID 5042002, with built-in wallets and
-                  test USDC. Mainnet invoices use Arc Mainnet, Chain ID 5042. Envelo pays
-                  the small mainnet anchor fee, and clients pay USDC from their own
-                  wallet straight to the sender&apos;s linked payout wallet.
+                  addresses, payment status, and amount when settled. Invoices
+                  live on Arc Mainnet, Chain ID 5042. Envelo pays the small anchor
+                  fee, and clients pay USDC from their own wallet straight to the
+                  sender&apos;s linked payout wallet. An optional testnet sandbox
+                  (Arc Testnet, Chain ID 5042002, free test USDC) is there for
+                  trying Envelo out.
                 </p>
               </div>
             </ScrollReveal>
@@ -817,7 +816,7 @@ export default function Explore() {
             Ready to seal your first invoice?
           </h2>
           <p className="text-xl text-muted-foreground">
-            Try it free on Arc Testnet or create a real invoice on Arc Mainnet.
+            Send a private invoice with public proof on Arc Mainnet.
           </p>
           {isSignedIn ? (
             <div className="flex justify-center pt-4">
