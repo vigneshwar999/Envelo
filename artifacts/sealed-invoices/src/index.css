@@ -1,4 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Night Vault redesign fonts: serif headings, Plex body, Plex Mono labels. */
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
 @layer theme, base, clerk, components, utilities;
 @import 'tailwindcss';
 @import '@clerk/themes/shadcn.css';
@@ -41,6 +43,9 @@
 
   --font-sans: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-plex: 'IBM Plex Sans', 'Inter', sans-serif;
+  --font-plexmono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -127,6 +132,176 @@
 .dark {
   /* Inherits directly from root for single theme dark */
 }
+
+/* ============================================================
+   NIGHT VAULT design tokens (redesigned screens).
+   Dark = black + silver. Light = cream + Royal Violet (#5442c4).
+   html.light is only set on screens redesigned for both themes
+   (see src/lib/theme.ts), so older screens always stay dark.
+   ============================================================ */
+:root {
+  --v-card: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012));
+  --v-card-border: rgba(255, 255, 255, 0.09);
+  --v-card-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.8);
+  --v-pay-border: rgba(255, 255, 255, 0.09);
+  --v-pay-shadow: 0 30px 60px -40px rgba(0, 0, 0, 0.8);
+  --v-soft: rgba(255, 255, 255, 0.03);
+  --v-line: rgba(255, 255, 255, 0.09);
+  --v-line2: rgba(255, 255, 255, 0.14);
+  --v-ink: #f2f2f2;
+  --v-ink2: #cfd3d7;
+  --v-muted: #8d8d8d;
+  --v-faint: #6b6b6b;
+  --v-italic: #c9ced4;
+  --v-eyebrow: #8d8d8d;
+  --v-icon: #e5e5e5;
+  --v-amount: linear-gradient(180deg, #ffffff, #a9adb1);
+  --v-cta: linear-gradient(180deg, #ffffff, #c9ced4);
+  --v-cta-ink: #0a0a0a;
+  --v-cta-shadow: 0 10px 30px -10px rgba(201, 206, 212, 0.5);
+  --v-tabs: rgba(255, 255, 255, 0.04);
+  --v-sealed: rgba(255, 255, 255, 0.03);
+  --v-pending-border: rgba(255, 255, 255, 0.16);
+  --v-ok: #34d399;
+  --v-warn: #d9b26a;
+  --v-pill: rgba(10, 10, 10, 0.9);
+  --v-glow: radial-gradient(700px 420px at 50% 8%, rgba(201, 206, 212, 0.12), transparent 70%),
+    radial-gradient(500px 300px at 88% 96%, rgba(120, 140, 170, 0.1), transparent 70%);
+}
+
+html.light {
+  --background: 40 47% 95%;
+  --foreground: 216 10% 10%;
+  --border: 38 18% 88%;
+  --input: 38 18% 84%;
+  --ring: 248 52% 51%;
+  --card: 40 100% 99%;
+  --card-foreground: 216 10% 10%;
+  --card-border: 38 18% 88%;
+  --popover: 40 100% 99%;
+  --popover-foreground: 216 10% 10%;
+  --primary: 248 52% 51%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 38 30% 92%;
+  --secondary-foreground: 216 10% 12%;
+  --muted: 38 30% 92%;
+  --muted-foreground: 218 6% 40%;
+  --accent: 38 30% 90%;
+  --accent-foreground: 216 10% 10%;
+  --destructive: 0 72% 46%;
+
+  --v-acc: #5442c4;
+  --v-card: #fffdfa;
+  --v-card-border: rgba(40, 32, 20, 0.08);
+  --v-card-shadow: 0 30px 60px -34px rgba(40, 32, 20, 0.22), 0 8px 16px -10px rgba(40, 32, 20, 0.08);
+  --v-pay-border: color-mix(in srgb, var(--v-acc) 55%, transparent);
+  --v-pay-shadow: 0 0 0 5px color-mix(in srgb, var(--v-acc) 7%, transparent),
+    0 30px 60px -30px color-mix(in srgb, var(--v-acc) 35%, transparent);
+  --v-soft: #f7f3ec;
+  --v-line: rgba(40, 32, 20, 0.1);
+  --v-line2: rgba(40, 32, 20, 0.16);
+  --v-ink: #16181b;
+  --v-ink2: #3b3f45;
+  --v-muted: #64686f;
+  --v-faint: #a3a7ad;
+  --v-italic: var(--v-acc);
+  --v-eyebrow: var(--v-acc);
+  --v-icon: var(--v-acc);
+  --v-amount: linear-gradient(180deg, #16181b 35%, #4a4f57);
+  --v-cta: linear-gradient(180deg, color-mix(in srgb, var(--v-acc) 82%, #fff), var(--v-acc));
+  --v-cta-ink: #ffffff;
+  --v-cta-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 18px 30px -14px color-mix(in srgb, var(--v-acc) 70%, transparent);
+  --v-tabs: #f3efe8;
+  --v-sealed: repeating-linear-gradient(135deg,
+      color-mix(in srgb, var(--v-acc) 3%, #fffdfa) 0 8px,
+      color-mix(in srgb, var(--v-acc) 6%, #fffdfa) 8px 16px);
+  --v-pending-border: color-mix(in srgb, var(--v-acc) 40%, transparent);
+  --v-ok: #15936a;
+  --v-warn: #93630f;
+  --v-pill: #ffffff;
+  --v-glow: radial-gradient(820px 460px at 50% -10%, #fffdf9, transparent 62%),
+    radial-gradient(560px 380px at 94% 92%, color-mix(in srgb, var(--v-acc) 13%, transparent), transparent 70%),
+    radial-gradient(520px 360px at 5% 96%, color-mix(in srgb, var(--v-acc) 8%, transparent), transparent 70%);
+}
+
+.vault-glow { background: var(--v-glow); }
+.vault-card {
+  background: var(--v-card);
+  border: 1px solid var(--v-card-border);
+  box-shadow: var(--v-card-shadow);
+  border-radius: 1.5rem;
+  color: var(--v-ink);
+}
+.vault-pay {
+  border: 1.5px solid var(--v-pay-border);
+  box-shadow: var(--v-pay-shadow);
+}
+.vault-eyebrow {
+  font-family: var(--font-plexmono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--v-eyebrow);
+}
+.vault-italic { color: var(--v-italic); }
+.vault-amount {
+  background: var(--v-amount);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.vault-soft { background: var(--v-soft); border: 1px solid var(--v-line); }
+.vault-sealed { background: var(--v-sealed); border: 1px solid var(--v-line); }
+.vault-pending { border: 1px dashed var(--v-pending-border); }
+.vault-tabs { background: var(--v-tabs); border: 1px solid var(--v-line); }
+.vault-cta {
+  background: var(--v-cta);
+  color: var(--v-cta-ink);
+  box-shadow: var(--v-cta-shadow);
+}
+.vault-cta:hover:not(:disabled) { filter: brightness(1.04); }
+.vault-cta:disabled { opacity: 0.55; cursor: not-allowed; }
+.vault-pill {
+  background: var(--v-pill);
+  border: 1px solid var(--v-line);
+}
+.vault-status-tile {
+  border: 1px solid var(--v-line2);
+  background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
+}
+html.light .vault-status-tile {
+  border-color: color-mix(in srgb, var(--v-acc) 22%, transparent);
+  background: linear-gradient(145deg, #ffffff, color-mix(in srgb, var(--v-acc) 10%, #ffffff));
+}
+html.light .vault-ghost {
+  border-color: color-mix(in srgb, var(--v-acc) 45%, transparent);
+  color: var(--v-acc);
+}
+html.light .vault-pending-dot { border-color: var(--v-acc); }
+html.light .vault-pending { background: color-mix(in srgb, var(--v-acc) 4%, #fffdfa); }
+/* The silver logo needs a little more contrast on cream. */
+html.light .vault-pill img { filter: brightness(0.72) contrast(1.2); }
+
+/* Light-mode bridge for older shared pieces (header menu, dialogs, badges)
+   that still use dark-only Tailwind colours. Unlayered, so it wins over
+   the utility layer, and it only exists while html.light is set. */
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15 { border-color: rgba(40, 32, 20, 0.1); }
+html.light .bg-white\/5,
+html.light .bg-white\/\[0\.02\],
+html.light .bg-white\/\[0\.06\] { background-color: rgba(40, 32, 20, 0.04); }
+html.light .bg-white\/10,
+html.light .hover\:bg-white\/5:hover,
+html.light .hover\:bg-white\/10:hover,
+html.light .focus\:bg-white\/5:focus { background-color: rgba(40, 32, 20, 0.07); }
+html.light .bg-\[\#0c0c0c\]\/95 { background-color: rgba(255, 253, 250, 0.97); }
+html.light .text-amber-200,
+html.light .text-amber-300 { color: #7a4f06; }
+html.light .text-emerald-300,
+html.light .text-emerald-400 { color: #0f7a55; }
+html.light .shadow-\[0_18px_50px_-12px_rgba\(0\,0\,0\,0\.9\)\] { box-shadow: 0 10px 30px -14px rgba(40, 32, 20, 0.3); }
 
 @layer base {
   * {
