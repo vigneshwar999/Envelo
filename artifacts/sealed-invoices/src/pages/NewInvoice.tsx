@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,17 +14,18 @@ import {
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { sealInvoice, getStoredPublicKeyJwk } from '@/lib/crypto';
-import { Background } from '@/components/marketing/Background';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Lock, Loader2, FileText, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Lock, Loader2, Search, X } from 'lucide-react';
 import { AnchorApprovalDialog } from '@/components/invoices/AnchorApprovalDialog';
 import { Link } from 'wouter';
 import { useTestnetVisibility } from '@/lib/testnetVisibility';
+import { VaultBackground } from '@/components/vault/VaultBackground';
+import { useThemedScreen } from '@/lib/theme';
+import { formatUsdc, shortHash } from '@/lib/vaultFormat';
+import { ctaButton, fieldClass, ghostButton, labelClass } from '@/lib/vaultStyles';
 
 const invoiceSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
@@ -60,6 +61,7 @@ export function NewInvoice() {
   const [sealError, setSealError] = useState<string | null>(null);
   const createInvoiceMutation = useCreateInvoice();
   const queryClient = useQueryClient();
+  useThemedScreen();
 
   // The client field: type an email or wallet address, press Find. Only a
   // resolved account with an envelope key can be sealed for - the lookup
@@ -236,79 +238,68 @@ export function NewInvoice() {
     }
   };
 
+  const values = form.watch();
+  const amountPreview = /^\d+(\.\d{1,2})?$/.test(values.amountUsdc ?? '') ? formatUsdc(values.amountUsdc) : '0.00';
+  const clientLabel = resolvedClient?.displayName ?? 'your client';
+  const busy = isSealing || createInvoiceMutation.isPending;
+
   return (
-    <div className="max-w-2xl mx-auto space-y-8 relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <Background />
-      <div>
-        <Link href="/dashboard" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back to Dashboard
-        </Link>
-        <h1 className="text-3xl font-bold">New Sealed Invoice</h1>
-        <p className="text-muted-foreground mt-1">
-          The invoice body is encrypted in your browser before saving.
-        </p>
-      </div>
+    <div className="relative z-10 mx-auto w-full max-w-[1060px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <VaultBackground />
+      <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]">
+        <ArrowLeft className="h-4 w-4" /> Back to dashboard
+      </Link>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(requestApproval)} className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 fill-mode-both">
-          <Card className="bg-white/5 border-white/10 backdrop-blur-md shadow-2xl overflow-hidden">
-            <CardHeader className="bg-white/[0.02] border-b border-white/5">
-              <CardTitle className="text-lg flex items-center gap-2 font-light">
-                <FileText className="h-5 w-5 text-primary" /> Invoice Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6 pt-6">
+        <form
+          onSubmit={form.handleSubmit(requestApproval)}
+          className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]"
+        >
+          {/* ── The form ─────────────────────────────────────────── */}
+          <section className="vault-card p-6 sm:p-9" aria-labelledby="new-invoice-heading">
+            <p className="vault-eyebrow">New invoice</p>
+            <h1 id="new-invoice-heading" className="mt-3 font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] sm:text-[34px]">
+              New sealed invoice
+              <em className="block font-normal italic vault-italic">for your client's eyes only.</em>
+            </h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--v-muted)]">
+              The invoice body is encrypted in your browser before it is saved.
+            </p>
+
+            <div className="mt-8 space-y-6">
               {mainnetEnabled && (
-                <div className="space-y-2" data-testid="network-selector">
-                  <p className="text-sm font-medium">Network</p>
+                <div className="space-y-2.5" data-testid="network-selector">
+                  <p className={labelClass}>Network</p>
                   {!showTestnet && (
-                    <p className="flex items-center gap-2 text-sm" data-testid="text-network-mainnet-only">
-                      <Globe className="h-4 w-4 text-emerald-400" /> Arc Mainnet · real USDC
+                    <p className="vault-soft flex items-center gap-2 rounded-xl px-3.5 py-3 text-sm" data-testid="text-network-mainnet-only">
+                      <Globe className="h-4 w-4 text-[var(--v-ok)]" /> Arc Mainnet · real USDC
                     </p>
                   )}
                   {showTestnet && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setNetwork('mainnet')}
-                      aria-pressed={liveSelected}
-                      className={`rounded-lg border p-3 text-left transition-colors ${
-                        liveSelected
-                          ? 'border-emerald-400/60 bg-emerald-500/10'
-                          : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05]'
-                      }`}
-                      data-testid="button-network-mainnet"
-                    >
-                      <span className="flex items-center gap-2 text-sm font-medium">
-                        <Globe className="h-4 w-4 text-emerald-400" /> Mainnet
-                      </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <NetworkOption
+                        selected={liveSelected}
+                        onSelect={() => setNetwork('mainnet')}
+                        icon={<Globe className="h-4 w-4 text-[var(--v-ok)]" />}
+                        title="Mainnet"
+                        testId="button-network-mainnet"
+                      >
                         Arc Mainnet, real USDC. Your client pays from their own wallet straight to your payout wallet.
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNetwork('testnet')}
-                      aria-pressed={!liveSelected}
-                      className={`rounded-lg border p-3 text-left transition-colors ${
-                        !liveSelected
-                          ? 'border-primary/60 bg-primary/10'
-                          : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05]'
-                      }`}
-                      data-testid="button-network-testnet"
-                    >
-                      <span className="flex items-center gap-2 text-sm font-medium">
-                        <FlaskConical className="h-4 w-4 text-primary" /> Testnet
-                      </span>
-                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                      </NetworkOption>
+                      <NetworkOption
+                        selected={!liveSelected}
+                        onSelect={() => setNetwork('testnet')}
+                        icon={<FlaskConical className="h-4 w-4 text-[var(--v-icon)]" />}
+                        title="Testnet"
+                        testId="button-network-testnet"
+                      >
                         Arc Testnet, free test USDC. Your built-in wallet pays the anchor fee.
-                      </span>
-                    </button>
-                  </div>
+                      </NetworkOption>
+                    </div>
                   )}
                   {liveSelected && (
                     <p
-                      className={`text-xs leading-relaxed ${payoutMissing ? 'text-amber-300' : 'text-muted-foreground'}`}
+                      className={`text-xs leading-relaxed ${payoutMissing ? 'text-[var(--v-warn)]' : 'text-[var(--v-muted)]'}`}
                       data-testid="text-network-live-note"
                     >
                       {payoutMissing ? (
@@ -322,7 +313,7 @@ export function NewInvoice() {
                       ) : (
                         <>
                           Payments land in your payout wallet{' '}
-                          <span className="font-mono">{me?.payoutAddress}</span>. Envelo pays the small
+                          <span className="font-plexmono">{me?.payoutAddress ? shortHash(me.payoutAddress) : ''}</span>. Envelo pays the small
                           anchor fee on {liveChain?.name ?? 'Arc Mainnet'}.
                         </>
                       )}
@@ -330,34 +321,35 @@ export function NewInvoice() {
                   )}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="grid gap-5 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="invoiceNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Invoice Number</FormLabel>
+                      <FormLabel className={labelClass}>Invoice Number</FormLabel>
                       <FormControl>
-                        <Input {...field} />
+                        <Input {...field} className={`${fieldClass} font-plexmono`} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                
+
                 <FormField
                   control={form.control}
                   name="clientId"
                   render={() => (
                     <FormItem>
-                      <FormLabel>Client</FormLabel>
+                      <FormLabel className={labelClass}>Client</FormLabel>
                       {resolvedClient ? (
                         <div
-                          className="flex h-9 items-center justify-between rounded-md border bg-secondary/40 px-3"
+                          className="flex h-11 items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--v-ok)_40%,transparent)] bg-[color-mix(in_srgb,var(--v-ok)_8%,transparent)] px-3.5"
                           data-testid="text-client-resolved"
                         >
                           <span className="flex min-w-0 items-center gap-2 text-sm">
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--v-ok)]" />
                             <span className="truncate font-medium">{resolvedClient.displayName}</span>
                           </span>
                           <button
@@ -365,7 +357,7 @@ export function NewInvoice() {
                             onClick={clearClient}
                             aria-label="Change client"
                             data-testid="button-client-clear"
-                            className="text-muted-foreground transition-colors hover:text-foreground"
+                            className="text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -382,29 +374,30 @@ export function NewInvoice() {
                                   runLookup();
                                 }
                               }}
-                              placeholder="Email or 0x... address"
+                              placeholder="Email or 0x… address"
+                              className={fieldClass}
                               data-testid="input-client-query"
                             />
                           </FormControl>
-                          <Button
+                          <button
                             type="button"
-                            variant="secondary"
                             onClick={runLookup}
                             disabled={lookupMutation.isPending}
                             aria-label="Find client"
                             data-testid="button-client-lookup"
+                            className={`${ghostButton} h-11 w-11 !px-0`}
                           >
                             {lookupMutation.isPending ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                               <Search className="h-4 w-4" />
                             )}
-                          </Button>
+                          </button>
                         </div>
                       )}
                       {lookupNote && (
                         <p
-                          className="text-xs leading-relaxed text-muted-foreground"
+                          className="text-xs leading-relaxed text-[var(--v-muted)]"
                           data-testid="text-client-lookup-note"
                         >
                           {lookupNote}
@@ -421,46 +414,42 @@ export function NewInvoice() {
                 name="title"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Project / Title</FormLabel>
+                    <FormLabel className={labelClass}>Project / Title</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} className={fieldClass} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-              <div className="grid grid-cols-4 gap-4">
-                <div className="col-span-3">
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Line Item Description</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <div className="col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="amountUsdc"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Amount (USDC)</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="0.00" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+              <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_180px]">
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClass}>Line Item Description</FormLabel>
+                      <FormControl>
+                        <Input {...field} className={fieldClass} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="amountUsdc"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClass}>Amount (USDC)</FormLabel>
+                      <FormControl>
+                        <Input {...field} inputMode="decimal" placeholder="0.00" className={`${fieldClass} text-right font-plexmono`} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
 
               <FormField
@@ -468,48 +457,78 @@ export function NewInvoice() {
                 name="notes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Notes (Optional)</FormLabel>
+                    <FormLabel className={labelClass}>Notes (Optional)</FormLabel>
                     <FormControl>
-                      <Textarea {...field} className="resize-none" />
+                      <Textarea {...field} className={`${fieldClass} h-auto min-h-[96px] resize-none py-3`} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </CardContent>
-            {sealError && (
-              <div
-                className="mx-6 mb-4 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
-                data-testid="text-seal-error"
-              >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{sealError}</span>
-              </div>
-            )}
-            <CardFooter className="flex items-center justify-between gap-4 border-t border-white/5 bg-white/[0.02] px-6 py-5">
-              <p className="flex max-w-[300px] items-start text-xs leading-5 text-muted-foreground/80">
-                <Lock className="mr-2 mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                Invoice body encrypted. The server receives ciphertext plus required payment
-                metadata. {liveSelected ? 'Envelo pays the Arc anchor fee.' : 'You approve the Arc fee.'}
+            </div>
+          </section>
+
+          {/* ── Live preview + send ──────────────────────────────── */}
+          <aside className="space-y-6 lg:sticky lg:top-24">
+            <section className="vault-card vault-pay p-6 sm:p-7" aria-labelledby="preview-heading">
+              <p id="preview-heading" className="vault-eyebrow">Preview · what {clientLabel} sees</p>
+              <p className="mt-4 font-serif text-[24px] font-semibold leading-[1.15]">
+                {me?.displayName ?? 'You'}
+                <em className="block font-normal italic vault-italic">requests a payment.</em>
               </p>
-              <Button
+              <p className="mt-5 flex items-baseline gap-2">
+                <span className="vault-amount font-serif text-[44px] font-light leading-none tracking-[-0.03em]" data-testid="text-preview-amount">
+                  {amountPreview}
+                </span>
+                <span className="font-plexmono text-xs tracking-[0.14em] text-[var(--v-muted)]">USDC</span>
+              </p>
+              <p className="mt-3 truncate text-sm text-[var(--v-muted)]">
+                <span className="font-plexmono">{values.invoiceNumber}</span>
+                {values.title ? ` · ${values.title}` : ''}
+              </p>
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--v-line)] px-2.5 py-1 text-xs text-[var(--v-ink2)]">
+                {liveSelected ? <Globe className="h-3 w-3 text-[var(--v-ok)]" /> : <FlaskConical className="h-3 w-3 text-[var(--v-icon)]" />}
+                {liveSelected ? (liveChain?.name ?? 'Arc Mainnet') : 'Arc Testnet'}
+              </p>
+
+              <ol className="mt-6 space-y-3 border-t border-[var(--v-line)] pt-5 text-sm">
+                <Step n={1} title="Sealed in this browser">Only you and {clientLabel} can open the details.</Step>
+                <Step n={2} title="Anchored on Arc">A fingerprint goes onchain as proof. {liveSelected ? 'Envelo pays the anchor fee.' : 'You approve the Arc fee.'}</Step>
+                <Step n={3} title="Paid wallet to wallet">{clientLabel === 'your client' ? 'Your client pays' : `${clientLabel} pays`} in USDC, straight to you.</Step>
+              </ol>
+
+              {sealError && (
+                <div
+                  className="mt-5 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
+                  data-testid="text-seal-error"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{sealError}</span>
+                </div>
+              )}
+
+              <button
                 type="submit"
-                disabled={isSealing || createInvoiceMutation.isPending || !me || payoutMissing}
+                disabled={busy || !me || payoutMissing}
                 data-testid="button-seal-send"
+                className={`${ctaButton} mt-6 h-12 w-full text-[15px]`}
               >
-                {(isSealing || createInvoiceMutation.isPending) ? (
+                {busy ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Sealing and anchoring...
                   </>
                 ) : (
                   <>
-                    <Lock className="mr-2 h-4 w-4" /> Seal & Send
+                    <Lock className="h-4 w-4" /> Seal & Send
                   </>
                 )}
-              </Button>
-            </CardFooter>
-          </Card>
+              </button>
+              <p className="mt-3 text-center text-xs leading-relaxed text-[var(--v-muted)]">
+                The server receives ciphertext plus the payment details it needs. You confirm before anything is anchored.
+              </p>
+            </section>
+          </aside>
         </form>
         <AnchorApprovalDialog
           open={approvalOpen}
@@ -522,6 +541,52 @@ export function NewInvoice() {
         />
       </Form>
     </div>
+  );
+}
+
+function NetworkOption({ selected, onSelect, icon, title, testId, children }: {
+  selected: boolean;
+  onSelect: () => void;
+  icon: ReactNode;
+  title: string;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={`rounded-2xl border p-4 text-left transition-colors ${
+        selected
+          ? 'border-[var(--v-pay-border)] bg-[var(--v-soft)] shadow-[var(--v-pay-shadow)]'
+          : 'border-[var(--v-line)] hover:bg-[var(--v-soft)]'
+      }`}
+      data-testid={testId}
+    >
+      <span className="flex items-center justify-between gap-2 text-sm font-medium">
+        <span className="flex items-center gap-2">{icon} {title}</span>
+        <span
+          aria-hidden="true"
+          className={`h-3.5 w-3.5 rounded-full border ${selected ? 'border-[4px] border-[var(--v-ink)]' : 'border-[var(--v-line2)]'}`}
+        />
+      </span>
+      <span className="mt-1.5 block text-xs leading-relaxed text-[var(--v-muted)]">{children}</span>
+    </button>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="vault-soft flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-plexmono text-[11px] text-[var(--v-ink2)]">
+        {n}
+      </span>
+      <span>
+        <span className="block font-medium text-[var(--v-ink)]">{title}</span>
+        <span className="block text-xs leading-relaxed text-[var(--v-muted)]">{children}</span>
+      </span>
+    </li>
   );
 }
 

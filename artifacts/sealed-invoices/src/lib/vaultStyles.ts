@@ -14,3 +14,10 @@ export function statusPillClass(paid: boolean): string {
     paid ? 'bg-[color-mix(in_srgb,var(--v-ok)_14%,transparent)] text-[var(--v-ok)]' : 'vault-soft text-[var(--v-ink2)]'
   }`;
 }
+
+/** Text inputs on vault screens: soft fill, rounded, theme-aware. */
+export const fieldClass =
+  'h-11 rounded-xl border-[var(--v-line2)] bg-[var(--v-soft)] px-3.5 text-[15px] text-[var(--v-ink)] shadow-none placeholder:text-[var(--v-faint)] focus-visible:ring-1 focus-visible:ring-ring';
+
+/** Form labels: spaced mono, like the eyebrow. */
+export const labelClass = 'vault-eyebrow text-[10px] tracking-[0.18em]';
