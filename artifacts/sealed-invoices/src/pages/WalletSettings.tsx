@@ -31,7 +31,13 @@ import {
   ArrowRight,
   ExternalLink,
   ReceiptText,
+  FlaskConical,
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import {
+  setShowTestnetPreference,
+  useTestnetVisibility,
+} from '@/lib/testnetVisibility';
 import { connectWallet, hasBrowserWallet } from '@/lib/wallet';
 import { WalletSafetyNote } from '@/components/wallet/WalletSafetyNote';
 import { formatUsdcWei, useMainnetBalance } from '@/lib/mainnetBalance';
@@ -51,6 +57,11 @@ export default function WalletSettings() {
   const transfer = useTransferMyBalance();
   const transfersQuery = useListMyTransfers();
   const { data: chainStatus } = useGetChainStatus();
+  const {
+    showTestnet,
+    preference: testnetPreference,
+    mainnetEnabled,
+  } = useTestnetVisibility();
   const [draft, setDraft] = useState('');
   const [connecting, setConnecting] = useState(false);
 
@@ -77,8 +88,12 @@ export default function WalletSettings() {
           toast({
             title: address ? 'Wallet linked' : 'Back to the app-managed wallet',
             description: address
-              ? 'Testnet payouts can now land in your own wallet. Mainnet payments also use it when mainnet invoicing is on.'
-              : 'Testnet payments will collect in your built-in wallet again. A linked wallet is required for mainnet invoices.',
+              ? showTestnet
+                ? 'Testnet payouts can now land in your own wallet. Mainnet payments also use it when mainnet invoicing is on.'
+                : 'Mainnet payments now land in this wallet.'
+              : showTestnet
+                ? 'Testnet payments will collect in your built-in wallet again. A linked wallet is required for mainnet invoices.'
+                : 'Link a wallet again before creating your next mainnet invoice.',
           });
         },
       },
@@ -166,8 +181,8 @@ export default function WalletSettings() {
         <CardHeader>
           <CardTitle className="text-lg font-medium">Your payout wallet · Arc Mainnet</CardTitle>
           <CardDescription className="text-muted-foreground/80">
-              Link a wallet only you control. Testnet payouts can land there
-              directly.
+              Link a wallet only you control.
+              {showTestnet && ' Testnet payouts can land there directly.'}
               {chainStatus?.mainnetEnabled &&
                 ' Mainnet payments on Arc Mainnet also land here, and a payout wallet is required before you create a mainnet invoice.'}
           </CardDescription>
@@ -214,8 +229,8 @@ export default function WalletSettings() {
                 </p>
               </div>
               <p className="text-sm text-muted-foreground">
-                Mainnet payments land here, straight from your client&apos;s wallet. Testnet payouts go
-                here too. To use a different wallet, unlink first.
+                Mainnet payments land here, straight from your client&apos;s wallet.
+                {showTestnet && ' Testnet payouts go here too.'} To use a different wallet, unlink first.
               </p>
             </>
           ) : (
@@ -264,16 +279,17 @@ export default function WalletSettings() {
             </p>
           )}
           <p className="text-xs text-muted-foreground border-t pt-3">
-            Your built-in wallet uses test USDC on Arc Testnet. Double-check
-            the address before linking - funds sent to a wrong address cannot
-            be recovered. After an invoice is paid, the explorer link on its
-            timeline shows the payment.
+            {showTestnet && 'Your built-in wallet uses test USDC on Arc Testnet. '}
+            Double-check the address before linking - funds sent to a wrong
+            address cannot be recovered. After an invoice is paid, the
+            explorer link on its timeline shows the payment.
             {chainStatus?.mainnetEnabled &&
               ' Mainnet invoices use real USDC on Arc Mainnet. Clients pay from their own wallet straight to this linked payout wallet. Envelo never holds those funds.'}
           </p>
         </CardContent>
       </Card>
 
+      {showTestnet && (
       <Card className="bg-white/5 border-white/10 backdrop-blur-md shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100 fill-mode-both" data-testid="card-managed-wallet">
         <CardHeader>
             <CardTitle className="text-lg font-medium">Built-in testnet wallet</CardTitle>
@@ -384,8 +400,9 @@ export default function WalletSettings() {
           )}
         </CardContent>
       </Card>
+      )}
 
-      {transfersQuery.data && transfersQuery.data.length > 0 && (
+      {showTestnet && transfersQuery.data && transfersQuery.data.length > 0 && (
         <Card className="bg-white/5 border-white/10 backdrop-blur-md shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both" data-testid="card-transfer-history">
           <CardHeader>
             <CardTitle className="text-lg font-medium flex items-center gap-2">
@@ -436,6 +453,31 @@ export default function WalletSettings() {
                 </li>
               ))}
             </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {mainnetEnabled && (
+        <Card className="bg-white/[0.03] border-white/10" data-testid="card-testnet-switch">
+          <CardContent className="flex items-start justify-between gap-4 pt-6">
+            <div>
+              <label htmlFor="switch-show-testnet" className="text-sm font-medium flex items-center gap-2">
+                <FlaskConical className="h-4 w-4 text-primary" />
+                Show testnet
+              </label>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                For trying Envelo with free test USDC on Arc Testnet. Turns on
+                the network choice for new invoices and your built-in testnet
+                wallet. Test invoices stay labelled Testnet everywhere. This
+                setting is saved in this browser only.
+              </p>
+            </div>
+            <Switch
+              id="switch-show-testnet"
+              checked={testnetPreference}
+              onCheckedChange={setShowTestnetPreference}
+              data-testid="switch-show-testnet"
+            />
           </CardContent>
         </Card>
       )}

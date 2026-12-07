@@ -24,6 +24,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Lock, Loader2, FileText, Search, X } from 'lucide-react';
 import { AnchorApprovalDialog } from '@/components/invoices/AnchorApprovalDialog';
 import { Link } from 'wouter';
+import { useTestnetVisibility } from '@/lib/testnetVisibility';
 
 const invoiceSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
@@ -80,7 +81,9 @@ export function NewInvoice() {
   const mainnetEnabled = chainStatus.data?.mainnetEnabled === true;
   const liveChain = chainStatus.data?.chains.find((c) => c.key === 'mainnet');
   const [network, setNetwork] = useState<InvoiceInputNetwork>('mainnet');
-  const liveSelected = network === 'mainnet' && mainnetEnabled;
+  // With testnet hidden there is no picker, so every invoice is mainnet.
+  const { showTestnet } = useTestnetVisibility();
+  const liveSelected = mainnetEnabled && (network === 'mainnet' || !showTestnet);
   const payoutMissing = liveSelected && !me?.payoutAddress;
 
   const form = useForm<InvoiceFormValues>({
@@ -258,6 +261,12 @@ export function NewInvoice() {
               {mainnetEnabled && (
                 <div className="space-y-2" data-testid="network-selector">
                   <p className="text-sm font-medium">Network</p>
+                  {!showTestnet && (
+                    <p className="flex items-center gap-2 text-sm" data-testid="text-network-mainnet-only">
+                      <Globe className="h-4 w-4 text-emerald-400" /> Arc Mainnet · real USDC
+                    </p>
+                  )}
+                  {showTestnet && (
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -296,6 +305,7 @@ export function NewInvoice() {
                       </span>
                     </button>
                   </div>
+                  )}
                   {liveSelected && (
                     <p
                       className={`text-xs leading-relaxed ${payoutMissing ? 'text-amber-300' : 'text-muted-foreground'}`}
