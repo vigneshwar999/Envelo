@@ -50,9 +50,9 @@ function timeAgo(iso: string | null, now = Date.now()): string | null {
   return `${Math.round(h / 24)}d ago`;
 }
 
-function Stat({ label, value, testId }: { label: string; value: string; testId: string }) {
+function Stat({ label, value, testId, className = "" }: { label: string; value: string; testId: string; className?: string }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-white/[0.04] p-3.5">
+    <div className={`min-w-0 rounded-xl border border-white/5 bg-white/[0.04] p-3.5 ${className}`}>
       <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
         {label}
       </p>
@@ -94,10 +94,11 @@ export function LiveNetworkStats({ data, isError }: Props) {
           aria-hidden="true"
         />
       </div>
-      <div className="mb-4 grid grid-cols-3 gap-2.5">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <Stat
           label="Latest block"
           testId="stat-latest-block"
+          className="col-span-2 sm:col-span-1"
           value={data?.chain.latestBlock ? `#${Number(data.chain.latestBlock).toLocaleString("en-US")}` : DASH}
         />
         <Stat
