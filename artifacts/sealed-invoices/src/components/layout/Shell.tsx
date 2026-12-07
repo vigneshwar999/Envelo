@@ -2,7 +2,11 @@ import { lazy, Suspense } from "react";
 import { Link, useLocation } from "wouter";
 import { useUser } from "@clerk/react";
 import { ArrowRight, Menu } from "lucide-react";
-import { useGetChainStatus } from "@workspace/api-client-react";
+import {
+  getGetChainStatusQueryKey,
+  useGetChainStatus,
+} from "@workspace/api-client-react";
+import { usePublicMetrics } from "@/components/marketing/LiveArcStats";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +30,16 @@ const desktopNavLinkClass = (active: boolean) =>
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn } = useUser();
-  const { data: chainStatus } = useGetChainStatus();
+  const signedIn = isSignedIn === true;
+  // Chain status needs a session; signed-out visitors read the public
+  // metrics instead, so the badge never falls back to a wrong "Testnet".
+  const { data: chainStatus } = useGetChainStatus({
+    query: { enabled: signedIn, queryKey: getGetChainStatusQueryKey() },
+  });
+  const { data: publicMetrics } = usePublicMetrics(isLoaded && !signedIn);
+  const mainnetOn: boolean | undefined = signedIn
+    ? chainStatus?.mainnetEnabled
+    : publicMetrics?.network.mainnetEnabled;
   const [location] = useLocation();
   const dashboardActive =
     location === "/dashboard" || location.startsWith("/invoices/");
@@ -56,11 +69,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span className="text-[15px] font-bold tracking-tight">
               Envelo
             </span>
-            <span className="ml-0.5 hidden items-center rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-muted-foreground lg:inline-flex">
-              {chainStatus?.mainnetEnabled
-                ? "Arc Mainnet"
-                : "Arc Testnet"}
-            </span>
+            {mainnetOn !== undefined && (
+              <span
+                className="ml-0.5 hidden items-center rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-muted-foreground lg:inline-flex"
+                data-testid="badge-header-network"
+              >
+                {mainnetOn ? "Arc Mainnet" : "Arc Testnet"}
+              </span>
+            )}
           </Link>
 
           <nav

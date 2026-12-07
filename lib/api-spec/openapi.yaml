@@ -1818,7 +1818,7 @@ components:
       properties:
         network:
           type: object
-          required: [name, chainId, explorerBaseUrl, registryAddress, registryUrl]
+          required: [name, chainId, explorerBaseUrl, registryAddress, registryUrl, mainnetEnabled]
           properties:
             name: { type: string }
             chainId: { type: number }
@@ -1827,6 +1827,9 @@ components:
             registryUrl:
               type: ["string", "null"]
               description: The registry contract on the explorer, where every anchor and payment can be checked.
+            mainnetEnabled:
+              type: boolean
+              description: True when new Arc Mainnet invoices can be created right now.
         chain:
           type: object
           required: [reachable, latestBlock, rpcLatencyMs, registryDeployed]
