@@ -55,7 +55,7 @@ export function useThemePreference(): ThemePreference {
 
 /** Screens redesigned for both themes. `/invoices/new` is not one yet. */
 export function isThemedRoute(location: string): boolean {
-  return /^\/invoices\/(?!new$)[^/]+\/?$/.test(location);
+  return /^\/dashboard\/?$/.test(location) || /^\/invoices\/(?!new$)[^/]+\/?$/.test(location);
 }
 
 /** Pure rule: light only when chosen AND the current screen supports it. */

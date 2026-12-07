@@ -299,6 +299,7 @@ html.light .focus\:bg-white\/5:focus { background-color: rgba(40, 32, 20, 0.07);
 html.light .bg-\[\#0c0c0c\]\/95 { background-color: rgba(255, 253, 250, 0.97); }
 html.light .text-amber-200,
 html.light .text-amber-300 { color: #7a4f06; }
+html.light .text-amber-200\/80 { color: rgba(122, 79, 6, 0.85); }
 html.light .text-emerald-300,
 html.light .text-emerald-400 { color: #0f7a55; }
 html.light .shadow-\[0_18px_50px_-12px_rgba\(0\,0\,0\,0\.9\)\] { box-shadow: 0 10px 30px -14px rgba(40, 32, 20, 0.3); }
