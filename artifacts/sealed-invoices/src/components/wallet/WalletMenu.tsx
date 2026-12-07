@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { DepositWithdrawDialog } from './DepositWithdrawDialog';
 import { formatUsdcWei, useMainnetBalance } from '@/lib/mainnetBalance';
+import { useTestnetVisibility } from '@/lib/testnetVisibility';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -48,8 +49,9 @@ export function WalletMenu() {
   const displayName = me?.displayName || user?.fullName || user?.username || 'You';
   const address = me?.walletAddress ?? null;
 
+  const { showTestnet } = useTestnetVisibility();
   const walletQuery = useGetMyWallet({
-    query: { enabled: open || dialogOpen, queryKey: getGetMyWalletQueryKey() },
+    query: { enabled: showTestnet && (open || dialogOpen), queryKey: getGetMyWalletQueryKey() },
   });
   const wallet = walletQuery.data;
   const payout = me?.payoutAddress ?? null;
@@ -118,6 +120,8 @@ export function WalletMenu() {
               </Link>
             )}
           </div>
+          {showTestnet && (
+          <>
           <DropdownMenuSeparator />
           <div className="flex items-baseline justify-between px-3 pt-2.5 pb-1.5">
             <span className="text-sm text-muted-foreground">Testnet wallet</span>
@@ -172,6 +176,8 @@ export function WalletMenu() {
               Your wallet is still being set up - it appears here right after
               sign-in finishes.
             </p>
+          )}
+          </>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
