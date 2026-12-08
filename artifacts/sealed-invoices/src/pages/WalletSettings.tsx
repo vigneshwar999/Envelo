@@ -11,20 +11,15 @@ import {
   useGetChainStatus,
 } from '@workspace/api-client-react';
 import { useMe } from '@/context/UserContext';
-import { Button } from '@/components/ui/button';
+import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Background } from '@/components/marketing/Background';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { VaultBackground } from '@/components/vault/VaultBackground';
+import { VaultHeading } from '@/components/vault/VaultHeading';
+import { ctaButton, fieldClass, ghostButton } from '@/lib/vaultStyles';
+import { useThemedScreen } from '@/lib/theme';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Wallet,
   Link2,
   Unlink,
   PlugZap,
@@ -64,6 +59,7 @@ export default function WalletSettings() {
   } = useTestnetVisibility();
   const [draft, setDraft] = useState('');
   const [connecting, setConnecting] = useState(false);
+  useThemedScreen();
 
   const linked = me?.payoutAddress ?? null;
   const mainnetBalance = useMainnetBalance(linked);
@@ -157,168 +153,168 @@ export default function WalletSettings() {
 
   if (isLoading || !me) {
     return (
-      <div className="space-y-6 py-8">
+      <div className="relative z-10 mx-auto max-w-[760px] space-y-6 py-8">
+        <VaultBackground />
         <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-64 w-full rounded-3xl" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 relative z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <Background />
-      <div>
-        <h1 className="text-3xl font-light tracking-tight flex items-center gap-2">
-          <Wallet className="h-6 w-6 text-primary" />
-          Payout wallet
-        </h1>
-        <p className="text-muted-foreground/80 mt-2">
-          Choose where the money lands when one of your invoices is paid.
-        </p>
-      </div>
+    <div className="relative z-10 mx-auto w-full max-w-[760px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <VaultBackground />
+      <VaultHeading
+        as="h1"
+        size="page"
+        eyebrow="Wallet"
+        title="Payout wallet."
+        accent="Where your money lands."
+        intro="Choose where the money lands when one of your invoices is paid."
+        className="pb-2"
+      />
 
-      <Card className="bg-white/5 border-white/10 backdrop-blur-md shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200 fill-mode-both" data-testid="card-own-wallet">
-        <CardHeader>
-          <CardTitle className="text-lg font-medium">Your payout wallet · Arc Mainnet</CardTitle>
-          <CardDescription className="text-muted-foreground/80">
-              Link a wallet only you control.
-              {showTestnet && ' Testnet payouts can land there directly.'}
-              {chainStatus?.mainnetEnabled &&
-                ' Mainnet payments on Arc Mainnet also land here, and a payout wallet is required before you create a mainnet invoice.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {linked ? (
-            <>
-              <div className="flex items-center justify-between gap-4 rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Link2 className="h-5 w-5 text-primary shrink-0" />
-                  <span
-                    className="font-mono text-sm truncate text-foreground/90"
-                    data-testid="text-linked-address"
-                    title={linked}
-                  >
-                    {shorten(linked)}
-                  </span>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => save(null)}
-                  disabled={setPayout.isPending}
-                  data-testid="button-unlink-payout"
-                >
-                  <Unlink className="h-4 w-4 mr-1.5" />
-                  Unlink
-                </Button>
-              </div>
-              <div
-                className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] px-4 py-3"
-                data-testid="card-mainnet-balance"
-              >
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">Balance on Arc Mainnet</p>
-                <p className="mt-1 font-mono text-2xl text-emerald-300" data-testid="text-mainnet-balance">
-                  {mainnetBalance.isLoading
-                    ? '…'
-                    : mainnetBalance.data != null
-                      ? `${formatUsdcWei(mainnetBalance.data)} USDC`
-                      : 'Unavailable right now'}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Read directly from Arc Mainnet. Envelo can see this balance but can never move it.
-                </p>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Mainnet payments land here, straight from your client&apos;s wallet.
-                {showTestnet && ' Testnet payouts go here too.'} To use a different wallet, unlink first.
-              </p>
-            </>
-          ) : (
-            <>
-              <WalletSafetyNote context="link" />
-              {hasExtension && (
-                <Button
-                  variant="outline"
-                  onClick={connectExtension}
-                  disabled={connecting}
-                  data-testid="button-connect-extension"
-                >
-                  <PlugZap className="h-4 w-4 mr-1.5" />
-                  {connecting
-                    ? 'Waiting for your wallet\u2026'
-                    : 'Connect wallet extension'}
-                </Button>
-              )}
-              <div className="space-y-2">
-                <Input
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="0x… paste your wallet address"
-                  className="font-mono"
-                  data-testid="input-payout-address"
-                />
-                {draft.trim() !== '' && !draftValid && (
-                  <p className="text-sm text-muted-foreground">
-                    A wallet address starts with 0x followed by 40 letters and
-                    numbers.
-                  </p>
-                )}
-                <Button
-                  onClick={() => save(draft.trim())}
-                  disabled={!draftValid || setPayout.isPending}
-                  data-testid="button-save-payout"
-                >
-                  {setPayout.isPending ? 'Linking\u2026' : 'Link this wallet'}
-                </Button>
-              </div>
-            </>
-          )}
-          {saveError && (
-            <p className="text-sm text-destructive" data-testid="text-payout-error">
-              {saveError}
-            </p>
-          )}
-          <p className="text-xs text-muted-foreground border-t pt-3">
-            {showTestnet && 'Your built-in wallet uses test USDC on Arc Testnet. '}
-            Double-check the address before linking - funds sent to a wrong
-            address cannot be recovered. After an invoice is paid, the
-            explorer link on its timeline shows the payment.
+      <VaultSection
+        testId="card-own-wallet"
+        eyebrow="Arc Mainnet"
+        title="Your payout wallet"
+        description={
+          <>
+            Link a wallet only you control.
+            {showTestnet && ' Testnet payouts can land there directly.'}
             {chainStatus?.mainnetEnabled &&
-              ' Mainnet invoices use real USDC on Arc Mainnet. Clients pay from their own wallet straight to this linked payout wallet. Envelo never holds those funds.'}
+              ' Mainnet payments on Arc Mainnet also land here, and a payout wallet is required before you create a mainnet invoice.'}
+          </>
+        }
+      >
+        {linked ? (
+          <>
+            <div className="vault-soft flex items-center justify-between gap-4 rounded-2xl px-4 py-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <Link2 className="h-4.5 w-4.5 shrink-0 text-[var(--v-icon)]" />
+                <span
+                  className="truncate font-plexmono text-sm text-[var(--v-ink)]"
+                  data-testid="text-linked-address"
+                  title={linked}
+                >
+                  {shorten(linked)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className={`${ghostButton} gap-1.5`}
+                onClick={() => save(null)}
+                disabled={setPayout.isPending}
+                data-testid="button-unlink-payout"
+              >
+                <Unlink className="h-4 w-4" />
+                Unlink
+              </button>
+            </div>
+            <div className="vault-pay rounded-2xl px-5 py-4" data-testid="card-mainnet-balance">
+              <p className="vault-eyebrow text-[10px]">Balance on Arc Mainnet</p>
+              <p className="vault-amount mt-2 font-plexmono text-[26px] leading-none" data-testid="text-mainnet-balance">
+                {mainnetBalance.isLoading
+                  ? '…'
+                  : mainnetBalance.data != null
+                    ? `${formatUsdcWei(mainnetBalance.data)} USDC`
+                    : 'Unavailable right now'}
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--v-muted)]">
+                Read directly from Arc Mainnet. Envelo can see this balance but can never move it.
+              </p>
+            </div>
+            <p className="text-sm leading-relaxed text-[var(--v-muted)]">
+              Mainnet payments land here, straight from your client&apos;s wallet.
+              {showTestnet && ' Testnet payouts go here too.'} To use a different wallet, unlink first.
+            </p>
+          </>
+        ) : (
+          <>
+            <WalletSafetyNote context="link" />
+            {hasExtension && (
+              <button
+                type="button"
+                className={`${ghostButton} h-10 gap-1.5 px-4`}
+                onClick={connectExtension}
+                disabled={connecting}
+                data-testid="button-connect-extension"
+              >
+                <PlugZap className="h-4 w-4" />
+                {connecting
+                  ? 'Waiting for your wallet\u2026'
+                  : 'Connect wallet extension'}
+              </button>
+            )}
+            <div className="space-y-3">
+              <Input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder="0x… paste your wallet address"
+                aria-label="Payout wallet address"
+                className={`${fieldClass} font-plexmono text-sm`}
+                data-testid="input-payout-address"
+              />
+              {draft.trim() !== '' && !draftValid && (
+                <p className="text-sm text-[var(--v-muted)]">
+                  A wallet address starts with 0x followed by 40 letters and
+                  numbers.
+                </p>
+              )}
+              <button
+                type="button"
+                className={`${ctaButton} h-11 px-6 disabled:cursor-not-allowed disabled:opacity-50`}
+                onClick={() => save(draft.trim())}
+                disabled={!draftValid || setPayout.isPending}
+                data-testid="button-save-payout"
+              >
+                {setPayout.isPending ? 'Linking\u2026' : 'Link this wallet'}
+              </button>
+            </div>
+          </>
+        )}
+        {saveError && (
+          <p className="text-sm text-destructive" data-testid="text-payout-error">
+            {saveError}
           </p>
-        </CardContent>
-      </Card>
+        )}
+        <p className="border-t border-[var(--v-line)] pt-4 text-xs leading-relaxed text-[var(--v-faint)]">
+          {showTestnet && 'Your built-in wallet uses test USDC on Arc Testnet. '}
+          Double-check the address before linking - funds sent to a wrong
+          address cannot be recovered. After an invoice is paid, the
+          explorer link on its timeline shows the payment.
+          {chainStatus?.mainnetEnabled &&
+            ' Mainnet invoices use real USDC on Arc Mainnet. Clients pay from their own wallet straight to this linked payout wallet. Envelo never holds those funds.'}
+        </p>
+      </VaultSection>
 
       {showTestnet && (
-      <Card className="bg-white/5 border-white/10 backdrop-blur-md shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100 fill-mode-both" data-testid="card-managed-wallet">
-        <CardHeader>
-            <CardTitle className="text-lg font-medium">Built-in testnet wallet</CardTitle>
-          <CardDescription className="text-muted-foreground/80">
-            Your built-in testnet wallet, created automatically at sign-up.
-            It holds test USDC on Arc Testnet, and the app holds its keys.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+        <VaultSection
+          testId="card-managed-wallet"
+          eyebrow="Arc Testnet"
+          title="Built-in testnet wallet"
+          description="Your built-in testnet wallet, created automatically at sign-up. It holds test USDC on Arc Testnet, and the app holds its keys."
+        >
           <p
-            className="font-mono text-sm break-all"
+            className="break-all font-plexmono text-sm text-[var(--v-ink2)]"
             data-testid="text-managed-address"
           >
             {me.walletAddress ?? 'Being created\u2026'}
           </p>
 
-          <div className="rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground/80">Balance</p>
+          <div className="vault-soft rounded-2xl px-5 py-4">
+            <p className="vault-eyebrow text-[10px]">Balance</p>
             {walletQuery.isLoading ? (
-              <Skeleton className="h-6 w-36 mt-1" />
+              <Skeleton className="mt-2 h-6 w-36" />
             ) : (
-              <p className="font-mono text-2xl font-light mt-1" data-testid="text-managed-balance">
+              <p className="mt-2 font-plexmono text-[22px] leading-none text-[var(--v-ink)]" data-testid="text-managed-balance">
                 {wallet?.balanceUsdc != null
                   ? `${wallet.balanceUsdc} test USDC`
                   : 'Unavailable right now'}
               </p>
             )}
             {!walletQuery.isLoading && wallet?.balanceUsdc == null && (
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-2 text-xs text-[var(--v-muted)]">
                 The Arc test network cannot be reached at the moment, so the
                 balance cannot be read. Try again shortly.
               </p>
@@ -326,20 +322,22 @@ export default function WalletSettings() {
           </div>
 
           {linked && wallet && (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {wallet.canTransfer ? (
                 <>
-                  <Button
+                  <button
+                    type="button"
+                    className={`${ctaButton} h-11 px-6 disabled:cursor-not-allowed disabled:opacity-50`}
                     onClick={moveBalance}
                     disabled={transfer.isPending}
                     data-testid="button-transfer-balance"
                   >
-                    <ArrowRight className="h-4 w-4 mr-1.5" />
+                    <ArrowRight className="h-4 w-4" />
                     {transfer.isPending
                       ? 'Moving\u2026'
                       : `Move ${wallet.transferableUsdc} test USDC to your wallet`}
-                  </Button>
-                  <p className="text-xs text-muted-foreground">
+                  </button>
+                  <p className="text-xs leading-relaxed text-[var(--v-muted)]">
                     Money that arrived before you linked your wallet stays here
                     until you move it. About {wallet.reserveUsdc} USDC stays
                     behind to cover the network fee.
@@ -349,7 +347,7 @@ export default function WalletSettings() {
                 wallet.balanceUsdc != null &&
                 !transfer.isSuccess && (
                   <p
-                    className="text-sm text-muted-foreground"
+                    className="text-sm text-[var(--v-muted)]"
                     data-testid="text-nothing-to-move"
                   >
                     Nothing to move right now - new testnet payments already land
@@ -360,10 +358,10 @@ export default function WalletSettings() {
 
               {transfer.isSuccess && transfer.data && (
                 <div
-                  className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm space-y-1"
+                  className="vault-pay space-y-1.5 rounded-2xl px-4 py-3 text-sm"
                   data-testid="block-transfer-success"
                 >
-                  <p>
+                  <p className="text-[var(--v-ink)]">
                     Moved {transfer.data.amountUsdc} test USDC to your linked
                     wallet ({shorten(transfer.data.toAddress)}).
                   </p>
@@ -371,7 +369,7 @@ export default function WalletSettings() {
                     href={transfer.data.explorerTxUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary hover:underline font-mono text-xs inline-flex items-center gap-1"
+                    className="inline-flex items-center gap-1 font-plexmono text-xs text-[var(--v-ink2)] underline-offset-4 hover:underline"
                     data-testid="link-transfer-tx"
                   >
                     See the transaction on Arc Testnet
@@ -392,95 +390,114 @@ export default function WalletSettings() {
           )}
 
           {!linked && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-[var(--v-muted)]">
               This is where your payments currently arrive.
               {idleBalance &&
-                ' Link your own wallet below and a button appears here to move this balance there.'}
+                ' Link your own wallet above and a button appears here to move this balance there.'}
             </p>
           )}
-        </CardContent>
-      </Card>
+        </VaultSection>
       )}
 
       {showTestnet && transfersQuery.data && transfersQuery.data.length > 0 && (
-        <Card className="bg-white/5 border-white/10 backdrop-blur-md shadow-xl animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300 fill-mode-both" data-testid="card-transfer-history">
-          <CardHeader>
-            <CardTitle className="text-lg font-medium flex items-center gap-2">
-              <ReceiptText className="h-5 w-5 text-primary" />
-              Past transfers
-            </CardTitle>
-            <CardDescription className="text-muted-foreground/80">
-              Your receipts. Every time you moved money out of the app is
-              listed here, each with a link to the real transaction on
-              the Arc Testnet explorer.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {transfersQuery.data.map((receipt) => (
-                <li
-                  key={receipt.id}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3"
-                  data-testid={`row-transfer-${receipt.id}`}
+        <VaultSection
+          testId="card-transfer-history"
+          eyebrow="Receipts"
+          title="Past transfers"
+          icon={<ReceiptText className="h-4.5 w-4.5 text-[var(--v-icon)]" />}
+          description="Your receipts. Every time you moved money out of the app is listed here, each with a link to the real transaction on the Arc Testnet explorer."
+        >
+          <ul className="divide-y divide-[var(--v-line)]">
+            {transfersQuery.data.map((receipt) => (
+              <li
+                key={receipt.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3.5 first:pt-0 last:pb-0"
+                data-testid={`row-transfer-${receipt.id}`}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm text-[var(--v-ink2)]">
+                    <span className="font-medium text-[var(--v-ink)]">
+                      {receipt.amountUsdc} test USDC
+                    </span>{' '}
+                    to{' '}
+                    <span className="font-plexmono" title={receipt.toAddress}>
+                      {shorten(receipt.toAddress)}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--v-faint)]">
+                    {new Date(receipt.createdAt).toLocaleString(undefined, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </p>
+                </div>
+                <a
+                  href={receipt.explorerTxUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs text-[var(--v-ink2)] underline-offset-4 hover:underline"
+                  data-testid={`link-transfer-receipt-${receipt.id}`}
                 >
-                  <div className="min-w-0">
-                    <p className="text-sm">
-                      <span className="font-medium text-foreground/90">
-                        {receipt.amountUsdc} test USDC
-                      </span>{' '}
-                      to{' '}
-                      <span className="font-mono" title={receipt.toAddress}>
-                        {shorten(receipt.toAddress)}
-                      </span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(receipt.createdAt).toLocaleString(undefined, {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </p>
-                  </div>
-                  <a
-                    href={receipt.explorerTxUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline text-xs inline-flex items-center gap-1 shrink-0"
-                    data-testid={`link-transfer-receipt-${receipt.id}`}
-                  >
-                    See it on Arc Testnet
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+                  See it on Arc Testnet
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </VaultSection>
       )}
 
       {mainnetEnabled && (
-        <Card className="bg-white/[0.03] border-white/10" data-testid="card-testnet-switch">
-          <CardContent className="flex items-start justify-between gap-4 pt-6">
-            <div>
-              <label htmlFor="switch-show-testnet" className="text-sm font-medium flex items-center gap-2">
-                <FlaskConical className="h-4 w-4 text-primary" />
-                Show testnet
-              </label>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                For trying Envelo with free test USDC on Arc Testnet. Turns on
-                the network choice for new invoices and your built-in testnet
-                wallet. Test invoices stay labelled Testnet everywhere. This
-                setting is saved in this browser only.
-              </p>
-            </div>
-            <Switch
-              id="switch-show-testnet"
-              checked={testnetPreference}
-              onCheckedChange={setShowTestnetPreference}
-              data-testid="switch-show-testnet"
-            />
-          </CardContent>
-        </Card>
+        <section className="vault-card flex items-start justify-between gap-4 p-6 sm:p-7" data-testid="card-testnet-switch">
+          <div>
+            <label htmlFor="switch-show-testnet" className="flex items-center gap-2 text-sm font-medium text-[var(--v-ink)]">
+              <FlaskConical className="h-4 w-4 text-[var(--v-icon)]" />
+              Show testnet
+            </label>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--v-muted)]">
+              For trying Envelo with free test USDC on Arc Testnet. Turns on
+              the network choice for new invoices and your built-in testnet
+              wallet. Test invoices stay labelled Testnet everywhere. This
+              setting is saved in this browser only.
+            </p>
+          </div>
+          <Switch
+            id="switch-show-testnet"
+            checked={testnetPreference}
+            onCheckedChange={setShowTestnetPreference}
+            data-testid="switch-show-testnet"
+          />
+        </section>
       )}
     </div>
+  );
+}
+
+/** One Night Vault card: eyebrow, serif title, description, then content. */
+function VaultSection({
+  testId,
+  eyebrow,
+  title,
+  icon,
+  description,
+  children,
+}: {
+  testId: string;
+  eyebrow: string;
+  title: string;
+  icon?: ReactNode;
+  description: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="vault-card p-6 sm:p-8" data-testid={testId}>
+      <p className="vault-eyebrow text-[10px]">{eyebrow}</p>
+      <h2 className="mt-2.5 flex items-center gap-2 font-serif text-[24px] font-semibold leading-tight tracking-[-0.01em]">
+        {icon}
+        {title}
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-[var(--v-muted)]">{description}</p>
+      <div className="mt-6 space-y-4">{children}</div>
+    </section>
   );
 }

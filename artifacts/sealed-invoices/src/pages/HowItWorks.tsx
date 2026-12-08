@@ -1,7 +1,8 @@
 import { Link } from "wouter";
 import { useUser } from "@clerk/react";
 import { ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { VaultHeading } from "@/components/vault/VaultHeading";
+import { ctaButton, ghostButton } from "@/lib/vaultStyles";
 import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import {
   LegalPageLayout,
@@ -90,7 +91,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>
             <strong>Want to try it first?</strong> Turn on{" "}
-            <em>Show testnet</em> in Wallet settings to create test invoices
+            <strong>Show testnet</strong> in Wallet settings to create test invoices
             on Arc Testnet with free test USDC and a built-in wallet. Test
             USDC has no real-world value.
           </li>
@@ -151,7 +152,8 @@ export default function HowItWorks() {
     <LegalPageLayout
       badgeIcon={ShieldCheck}
       badgeLabel="The Mechanics of Trust"
-      title="How Envelo Works"
+      title="How Envelo works."
+      accent="Sealed, anchored, settled."
       titleTestId="text-how-it-works-title"
       intro="Envelo encrypts sensitive invoice details in your browser, then anchors a verifiable fingerprint on Arc Mainnet. The document stays sealed; the proof remains public."
       lastUpdated="September 1, 2026"
@@ -178,74 +180,57 @@ export default function HowItWorks() {
       ]}
       sections={sections}
       afterSections={
-        <section className="py-24 sm:py-32 px-4 relative z-10 overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_center,var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent -z-10" />
-          <ScrollReveal className="max-w-2xl mx-auto text-center space-y-8">
-            <h2 className="text-4xl sm:text-6xl font-light tracking-tight text-foreground">
-              Ready to seal your first invoice?
-            </h2>
-            <p className="text-xl text-muted-foreground/80">
-              Keep sensitive billing details private while preserving a
-              verifiable onchain trail.
-            </p>
+        <section className="relative z-10 px-4 pb-24 sm:pb-28">
+          <ScrollReveal className="vault-card mx-auto max-w-3xl rounded-[26px] px-6 py-12 text-center sm:px-12 sm:py-14">
+            <VaultHeading
+              align="center"
+              size="section"
+              title="Ready to seal"
+              accent="your first invoice?"
+              intro="Keep sensitive billing details private while preserving a verifiable onchain trail."
+            />
 
             {isSignedIn ? (
-              <div className="flex justify-center pt-8">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-14 rounded-full bg-primary px-10 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(201,206,212,0.3)]"
+              <div className="mt-9 flex justify-center">
+                <Link
+                  href="/dashboard"
+                  className={`${ctaButton} h-12 px-7`}
                   data-testid="button-cta-dashboard"
+                  onClick={() =>
+                    trackEvent("how_it_works_cta_clicked", {
+                      action: "open_dashboard",
+                    })
+                  }
                 >
-                  <Link
-                    href="/dashboard"
-                    onClick={() =>
-                      trackEvent("how_it_works_cta_clicked", {
-                        action: "open_dashboard",
-                      })
-                    }
-                  >
-                    Open your dashboard
-                  </Link>
-                </Button>
+                  Open your dashboard
+                </Link>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center gap-4 pt-8 sm:flex-row">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-14 w-full sm:w-auto rounded-full bg-primary px-10 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-all shadow-[0_0_20px_rgba(201,206,212,0.3)] hover:shadow-[0_0_30px_rgba(201,206,212,0.5)]"
+              <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+                <Link
+                  href="/sign-up"
+                  className={`${ctaButton} h-12 px-7`}
                   data-testid="button-cta-signup"
+                  onClick={() => {
+                    trackEvent("how_it_works_cta_clicked", {
+                      action: "sign_up",
+                    });
+                  }}
                 >
-                  <Link
-                    href="/sign-up"
-                    onClick={() => {
-                      trackEvent("how_it_works_cta_clicked", {
-                        action: "sign_up",
-                      });
-                    }}
-                  >
-                    Create your account
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className="h-14 w-full sm:w-auto rounded-full px-10 text-sm font-medium border-white/10 bg-white/5 hover:bg-white/10 hover:text-foreground transition-all backdrop-blur-md text-foreground"
+                  Create your account
+                </Link>
+                <Link
+                  href="/sign-in"
+                  className={`${ghostButton} h-12 px-6 text-sm`}
                   data-testid="button-cta-signin"
+                  onClick={() =>
+                    trackEvent("how_it_works_cta_clicked", {
+                      action: "sign_in",
+                    })
+                  }
                 >
-                  <Link
-                    href="/sign-in"
-                    onClick={() =>
-                      trackEvent("how_it_works_cta_clicked", {
-                        action: "sign_in",
-                      })
-                    }
-                  >
-                    Sign in
-                  </Link>
-                </Button>
+                  Sign in
+                </Link>
               </div>
             )}
           </ScrollReveal>

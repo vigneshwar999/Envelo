@@ -45,8 +45,8 @@ export function Dashboard() {
             <span>Welcome back{me ? `, ${me.displayName}` : ''}</span>
             {me && <EditDisplayNameDialog />}
           </h1>
-          <p className="font-serif text-[22px] italic leading-snug vault-italic sm:text-[26px]">
-            your invoices, sealed and on record.
+          <p className="font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] vault-accent sm:text-[36px]">
+            Your invoices, sealed and on record.
           </p>
         </div>
         <Link href="/invoices/new" className={`${ctaButton} self-start sm:self-auto`}>

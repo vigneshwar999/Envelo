@@ -267,6 +267,7 @@ export default function Terms() {
       badgeIcon={ScrollText}
       badgeLabel="The Ground Rules"
       title="Terms of Service"
+      accent="In plain language."
       titleTestId="text-terms-title"
       intro="The plain-language agreement for using Envelo on Arc Testnet and Arc Mainnet, where the paperwork is sealed and the proof is public."
       lastUpdated="August 30, 2026"

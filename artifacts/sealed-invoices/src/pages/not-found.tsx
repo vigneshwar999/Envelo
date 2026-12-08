@@ -1,23 +1,26 @@
-import { AlertCircle } from 'lucide-react';
-import { Background } from '@/components/marketing/Background';
+import { Link } from 'wouter';
+import { ArrowLeft } from 'lucide-react';
+import { VaultBackground } from '@/components/vault/VaultBackground';
+import { useThemedScreen } from '@/lib/theme';
+import { ctaButton } from '@/lib/vaultStyles';
 
 export default function NotFound() {
+  useThemedScreen();
   return (
-    <div className="min-h-[80vh] w-full flex items-center justify-center relative selection:bg-primary/30 selection:text-foreground">
-      <Background />
-      <div className="relative z-10 w-full max-w-md mx-4">
-        <div className="rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md shadow-2xl p-6">
-          <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-400" />
-            <h1 className="text-2xl font-bold text-foreground">
-              404 Page Not Found
-            </h1>
-          </div>
-
-          <p className="mt-4 text-sm text-muted-foreground">
-            Did you forget to add the page to the router?
-          </p>
-        </div>
+    <div className="relative flex min-h-[80vh] w-full items-center justify-center px-4 font-plex">
+      <VaultBackground />
+      <div className="vault-card relative z-10 w-full max-w-md p-8 text-center">
+        <p className="vault-eyebrow">Error 404</p>
+        <h1 className="mt-4 font-serif text-[30px] font-semibold leading-[1.12]">
+          Page not found.
+          <span className="block vault-accent">Nothing sealed here.</span>
+        </h1>
+        <p className="mt-4 text-sm leading-relaxed text-[var(--v-muted)]">
+          This address does not match any page on Envelo. Check the link, or head back home.
+        </p>
+        <Link href="/" className={`${ctaButton} mt-7`}>
+          <ArrowLeft className="h-4 w-4" /> Back to Envelo
+        </Link>
       </div>
     </div>
   );

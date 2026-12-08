@@ -400,9 +400,9 @@ export function InvoiceDetail() {
 
           <p className="mt-3 font-serif text-[30px] sm:text-[34px] font-semibold leading-[1.12] tracking-[-0.01em]">
             {invoice.freelancerName}
-            <em className="block font-normal italic vault-italic">
+            <span className="block vault-accent">
               {paid ? 'has been paid.' : 'requests a payment.'}
-            </em>
+            </span>
           </p>
 
           <div className="mt-6 flex flex-wrap items-baseline gap-x-3">
@@ -896,7 +896,7 @@ export function InvoiceDetail() {
                 <div className="space-y-3">
                   <h3 className="vault-eyebrow">Active grants</h3>
                   {activeGrants.length === 0 ? (
-                    <p className="text-sm italic text-[var(--v-muted)]">No active grants. Revoked and expired grants appear in the audit trail below.</p>
+                    <p className="text-sm text-[var(--v-muted)]">No active grants. Revoked and expired grants appear in the audit trail below.</p>
                   ) : (
                     activeGrants.map(grant => (
                       <div key={grant.id} className="vault-soft flex items-center justify-between rounded-xl p-3 text-sm" data-testid={`grant-row-${grant.id}`}>

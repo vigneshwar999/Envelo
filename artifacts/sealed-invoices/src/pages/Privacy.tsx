@@ -318,6 +318,7 @@ export default function Privacy() {
       badgeIcon={EyeOff}
       badgeLabel="What Stays Sealed"
       title="Privacy Policy"
+      accent="What we can and cannot see."
       titleTestId="text-privacy-title"
       intro="Exactly what Envelo can see, what it cannot, and what lands on a public blockchain - in the same plain language as the rest of the product."
       lastUpdated="August 30, 2026"

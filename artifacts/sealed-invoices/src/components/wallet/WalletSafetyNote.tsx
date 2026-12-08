@@ -8,14 +8,14 @@ import { ShieldCheck } from 'lucide-react';
 export function WalletSafetyNote({ context }: { context: 'link' | 'pay' }) {
   return (
     <div
-      className="rounded-lg border border-emerald-500/25 bg-emerald-500/[0.06] p-4 text-xs leading-relaxed text-foreground/85"
+      className="vault-soft rounded-2xl p-4 text-xs leading-relaxed text-[var(--v-ink2)]"
       data-testid={`note-wallet-safety-${context}`}
     >
-      <div className="mb-2 flex items-center gap-2 font-medium text-emerald-300">
+      <div className="mb-2 flex items-center gap-2 text-[13px] font-medium text-[var(--v-ok)]">
         <ShieldCheck className="h-4 w-4 shrink-0" />
         What Envelo asks your wallet for
       </div>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="list-disc space-y-1 pl-5 marker:text-[var(--v-faint)]">
         {context === 'link' ? (
           <li>Only to share your address. Linking moves no money, and you can paste the address instead.</li>
         ) : (

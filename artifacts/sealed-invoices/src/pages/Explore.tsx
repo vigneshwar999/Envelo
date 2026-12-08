@@ -1,28 +1,19 @@
 import { Link } from "wouter";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useUser } from "@clerk/react";
 import {
   Anchor,
   ArrowRight,
-  ArrowUpRight,
-  BadgeCheck,
-  CheckCircle2,
-  ChevronLeft,
   Coins,
   Database,
   EyeOff,
-  FileText,
   Fingerprint,
   KeyRound,
   Lock,
-  MoreHorizontal,
   Play,
-  Plus,
-  Send,
+  Wallet,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
-import { Background } from "@/components/marketing/Background";
 import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import {
   formatUsd,
@@ -30,6 +21,10 @@ import {
   LiveNetworkStats,
   usePublicMetrics,
 } from "@/components/marketing/LiveArcStats";
+import { VaultBackground } from "@/components/vault/VaultBackground";
+import { VaultHeading } from "@/components/vault/VaultHeading";
+import { ctaButton, ghostButton } from "@/lib/vaultStyles";
+import { useThemedScreen } from "@/lib/theme";
 import {
   rememberExploreSignupIntent,
   trackEvent,
@@ -54,7 +49,7 @@ function LogoMarquee() {
         {row.map((mark, i) => (
           <span
             key={`${mark}-${i}`}
-            className="text-lg font-semibold tracking-[0.22em] text-muted-foreground/40 whitespace-nowrap select-none"
+            className="select-none whitespace-nowrap font-plexmono text-sm tracking-[0.3em] text-[var(--v-faint)]"
             aria-hidden={i >= stackMarks.length}
           >
             {mark}
@@ -65,49 +60,50 @@ function LogoMarquee() {
   );
 }
 
+const section = "relative z-10 px-4";
+const container = "mx-auto w-full max-w-[1120px]";
+
 export default function Explore() {
   const { isSignedIn } = useUser();
   const [demoStarted, setDemoStarted] = useState(false);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const metrics = usePublicMetrics();
+  useThemedScreen();
 
   return (
-    <div className="relative">
-      <Background />
+    <div className="relative font-plex">
+      <VaultBackground />
 
       {/* 1. HERO */}
-      <section className="relative z-10 flex min-h-[92dvh] flex-col items-center justify-center px-4 pt-32 pb-16 text-center">
-        <ScrollReveal className="mx-auto max-w-5xl">
-          <div className="mb-8 inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs text-muted-foreground backdrop-blur-sm">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-60 animate-ping" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+      <section className={`${section} pt-32 pb-20 sm:pt-40`}>
+        <div className={`${container} grid items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]`}>
+          <ScrollReveal>
+            <span className="vault-soft mb-8 inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5 text-xs text-[var(--v-ink2)]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--v-ok)] opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--v-ok)]" />
+              </span>
+              Envelo is live on Arc Mainnet.
             </span>
-            Envelo is live on Arc Mainnet.
-          </div>
 
-          <h1 className="mb-8 text-5xl font-light tracking-tight text-foreground/90 text-balance !leading-[1.04] sm:text-7xl md:text-[5.6rem]">
-            Private paperwork.
-            <br />
-            <span className="text-muted-foreground/50">Public proof.</span>
-          </h1>
+            <VaultHeading
+              as="h1"
+              size="hero"
+              title="Private paperwork."
+              accent="Public proof."
+            />
 
-          <p className="mx-auto mb-12 max-w-2xl text-balance text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Envelo seals sensitive invoice details in your browser, anchors
-            proof on Arc Mainnet, and lets clients pay in USDC straight to your wallet.
-          </p>
+            <p className="mt-7 max-w-xl text-base leading-relaxed text-[var(--v-muted)] sm:text-lg">
+              Envelo seals sensitive invoice details in your browser, anchors
+              proof on Arc Mainnet, and lets clients pay in USDC straight to your wallet.
+            </p>
 
-          {isSignedIn ? (
-            <div className="flex justify-center">
-              <Button
-                asChild
-                size="lg"
-                className="h-12 rounded-full border border-white/15 bg-white/[0.05] px-8 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground shadow-[0_14px_50px_-12px_rgba(201,206,212,0.55)] transition-all hover:bg-white/10"
-                data-testid="button-hero-dashboard"
-              >
+            <div className="mt-10">
+              {isSignedIn ? (
                 <Link
                   href="/dashboard"
-                  className="flex items-center gap-2"
+                  className={`${ctaButton} h-12 px-7`}
+                  data-testid="button-hero-dashboard"
                   onClick={() =>
                     trackEvent("explore_cta_clicked", {
                       location: "hero",
@@ -117,200 +113,147 @@ export default function Explore() {
                 >
                   Open your dashboard <ArrowRight className="h-4 w-4" />
                 </Link>
-              </Button>
+              ) : (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Link
+                    href="/sign-up"
+                    className={`${ctaButton} h-12 px-7`}
+                    data-testid="button-hero-signup"
+                    onClick={() => {
+                      rememberExploreSignupIntent("hero");
+                      trackEvent("explore_cta_clicked", {
+                        location: "hero",
+                        action: "sign_up",
+                      });
+                    }}
+                  >
+                    Create your account <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/sign-in"
+                    className={`${ghostButton} h-12 px-6 text-sm`}
+                    data-testid="button-hero-signin"
+                    onClick={() =>
+                      trackEvent("explore_cta_clicked", {
+                        location: "hero",
+                        action: "sign_in",
+                      })
+                    }
+                  >
+                    Sign in
+                  </Link>
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button
-                asChild
-                size="lg"
-                className="h-12 w-full rounded-full border border-white/15 bg-white/[0.05] px-8 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground shadow-[0_14px_50px_-12px_rgba(201,206,212,0.55)] transition-all hover:bg-white/10 hover:shadow-[0_14px_60px_-10px_rgba(201,206,212,0.7)] sm:w-auto"
-                data-testid="button-hero-signup"
-              >
-                <Link
-                  href="/sign-up"
-                  className="flex items-center gap-2"
-                  onClick={() => {
-                    rememberExploreSignupIntent("hero");
-                    trackEvent("explore_cta_clicked", {
-                      location: "hero",
-                      action: "sign_up",
-                    });
-                  }}
-                >
-                  Create your account <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="ghost"
-                className="h-12 w-full rounded-full px-6 text-sm font-medium text-muted-foreground transition-all hover:bg-white/5 hover:text-foreground sm:w-auto"
-                data-testid="button-hero-signin"
-              >
-                <Link
-                  href="/sign-in"
-                  onClick={() =>
-                    trackEvent("explore_cta_clicked", {
-                      location: "hero",
-                      action: "sign_in",
-                    })
-                  }
-                >
-                  Sign in
-                </Link>
-              </Button>
-            </div>
-          )}
-        </ScrollReveal>
+          </ScrollReveal>
+
+          <ScrollReveal delay={0.15}>
+            <SampleInvoice />
+          </ScrollReveal>
+        </div>
       </section>
 
-      {/* 2. TRUSTED STRIP + MARQUEE */}
-      <section className="relative z-10 px-4 pb-24">
-        <div className="mx-auto max-w-7xl space-y-10">
-          <ScrollReveal className="flex flex-col items-center gap-5 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-muted-foreground/60">
-              Live on Arc Mainnet
-            </p>
+      {/* 2. STACK MARQUEE */}
+      <section className={`${section} pb-20`}>
+        <div className={`${container} space-y-8`}>
+          <ScrollReveal className="flex flex-col items-center gap-4 text-center">
+            <p className="vault-eyebrow">Live on Arc Mainnet</p>
             <Link
               href="/how-it-works"
-              className="group inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="group inline-flex items-center gap-2 text-sm text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
             >
               Read how it works
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
             </Link>
           </ScrollReveal>
-          <ScrollReveal delay={0.15}>
+          <ScrollReveal delay={0.1}>
             <LogoMarquee />
           </ScrollReveal>
         </div>
       </section>
 
-      {/* 3. BIG FEATURE CARD — BROWSER-SIDE SEALING */}
-      <section className="relative z-10 px-4 py-12">
-        <div className="mx-auto max-w-7xl">
+      {/* 3. SEALED IN YOUR BROWSER */}
+      <section className={`${section} py-12`}>
+        <div className={container}>
           <ScrollReveal>
-            <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-8 backdrop-blur-sm sm:p-12 lg:p-14">
-              <div className="pointer-events-none absolute -top-40 right-0 h-[420px] w-[420px] rounded-full bg-primary/10 blur-[120px]" />
-              <div className="relative grid items-center gap-12 lg:grid-cols-2">
-                <div className="max-w-xl space-y-6">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5">
-                    <Lock className="h-5 w-5 text-primary" />
+            <div className="vault-card grid grid-cols-[minmax(0,1fr)] items-center gap-12 p-7 sm:p-12 lg:grid-cols-2 lg:p-14">
+              <div>
+                <VaultHeading
+                  eyebrow="01 · Seal"
+                  title="Sealed shut"
+                  accent="in your browser."
+                />
+                <p className="mt-6 text-base leading-relaxed text-[var(--v-muted)]">
+                  Envelo encrypts locally using{" "}
+                  <strong className="font-medium text-[var(--v-ink)]">
+                    browser-side AES-256-GCM sealing
+                  </strong>
+                  . The sealed invoice body is locked before it ever leaves
+                  your device.
+                </p>
+                <ul className="mt-8 space-y-5 border-t border-[var(--v-line)] pt-8">
+                  <Point icon={<Database className="h-4 w-4" />}>
+                    The invoice body reaches our server as ciphertext. Line
+                    items, notes, and other sealed details remain unreadable to
+                    Envelo.
+                  </Point>
+                  <Point icon={<KeyRound className="h-4 w-4" />}>
+                    Envelope keys are generated locally and wrapped for each
+                    authorized viewer. Limited workflow metadata stays visible
+                    so the invoice can be routed and settled.
+                  </Point>
+                </ul>
+              </div>
+
+              <div className="relative">
+                <div className="overflow-hidden rounded-2xl border border-[var(--v-line)] bg-[#08080a] shadow-[var(--v-card-shadow)]">
+                  <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-4 py-3">
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
+                    <span className="ml-3 font-plexmono text-[10px] uppercase tracking-[0.2em] text-white/40">
+                      seal.ts
+                    </span>
                   </div>
-                  <h2 className="text-3xl font-light tracking-tight text-foreground !leading-[1.1] sm:text-5xl">
-                    Sealed shut in
-                    <br />
-                    your browser.
-                  </h2>
-                  <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
-                    Envelo encrypts locally using{" "}
-                    <strong className="font-medium text-foreground">
-                      browser-side AES-256-GCM sealing
-                    </strong>
-                    . The sealed invoice body is locked before it ever leaves
-                    your device.
-                  </p>
-                  <div className="h-px w-12 bg-white/10" />
-                  <ul className="space-y-5">
-                    <li className="flex items-start gap-4">
-                      <Database className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm leading-relaxed text-muted-foreground">
-                        The invoice body reaches our server as ciphertext. Line
-                        items, notes, and other sealed details remain
-                        unreadable to Envelo.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-4">
-                      <KeyRound className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
-                      <span className="text-sm leading-relaxed text-muted-foreground">
-                        Envelope keys are generated locally and wrapped for
-                        each authorized viewer. Limited workflow metadata stays
-                        visible so the invoice can be routed and settled.
-                      </span>
-                    </li>
-                  </ul>
+                  <pre className="overflow-x-auto p-5 font-plexmono text-[11px] leading-[1.9] text-white/60 sm:text-xs">
+                    <code>
+                      <span className="text-white/30">{"// seal before it leaves the device"}</span>
+                      {"\n"}
+                      <span className="text-white/85">const</span>
+                      {" { sealed, fingerprint } = "}
+                      <span className="text-white/85">await</span>
+                      {" envelo."}
+                      <span className="text-[#b9b1ff]">seal</span>
+                      {"({\n  invoice: draft,\n  cipher: "}
+                      <span className="text-emerald-300/80">&quot;AES-256-GCM&quot;</span>
+                      {",\n});\n\n"}
+                      <span className="text-white/85">await</span>
+                      {" arc."}
+                      <span className="text-[#b9b1ff]">anchor</span>
+                      {"(fingerprint); "}
+                      <span className="text-white/30">{"// SHA-256 → Arc"}</span>
+                      {"\n"}
+                      <span className="text-white/85">await</span>
+                      {" envelo."}
+                      <span className="text-[#b9b1ff]">send</span>
+                      {"(sealed); "}
+                      <span className="text-white/30">{"// ciphertext only"}</span>
+                    </code>
+                  </pre>
                 </div>
 
-                <div className="relative">
-                  <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#070707] shadow-2xl">
-                    <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-3">
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-white/10" />
-                      <span className="ml-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground/50">
-                        seal.ts
-                      </span>
+                <div className="vault-card mt-4 p-5 sm:ml-auto sm:w-[300px]">
+                  <p className="vault-eyebrow mb-3 text-[9.5px]">Envelope status</p>
+                  <dl className="space-y-2.5 text-xs">
+                    <StatusRow label="Sealed body" value="AES-256-GCM" />
+                    <StatusRow label="Arc anchor" value="SHA-256 · on Arc" />
+                    <div className="flex items-center justify-between gap-3">
+                      <dt className="text-[var(--v-muted)]">Settlement</dt>
+                      <dd className="rounded-full bg-[color-mix(in_srgb,var(--v-ok)_14%,transparent)] px-2 py-0.5 text-[10px] font-medium text-[var(--v-ok)]">
+                        USDC on Arc
+                      </dd>
                     </div>
-                    <pre className="overflow-x-auto p-5 font-mono text-[11px] leading-[1.9] text-muted-foreground sm:text-xs">
-                      <code>
-                        <span className="text-muted-foreground/40">
-                          {"// seal before it leaves the device"}
-                        </span>
-                        {"\n"}
-                        <span className="text-foreground/80">const</span>
-                        {" { sealed, fingerprint } = "}
-                        <span className="text-foreground/80">await</span>
-                        {" envelo."}
-                        <span className="text-primary">seal</span>
-                        {"({\n  invoice: draft,\n  cipher: "}
-                        <span className="text-emerald-400/80">
-                          &quot;AES-256-GCM&quot;
-                        </span>
-                        {",\n});\n\n"}
-                        <span className="text-foreground/80">await</span>
-                        {" arc."}
-                        <span className="text-primary">anchor</span>
-                        {"(fingerprint); "}
-                        <span className="text-muted-foreground/40">
-                          {"// SHA-256 → Arc"}
-                        </span>
-                        {"\n"}
-                        <span className="text-foreground/80">await</span>
-                        {" envelo."}
-                        <span className="text-primary">send</span>
-                        {"(sealed); "}
-                        <span className="text-muted-foreground/40">
-                          {"// ciphertext only"}
-                        </span>
-                      </code>
-                    </pre>
-                  </div>
-
-                  <div className="mt-4 rounded-2xl border border-white/10 bg-[#0b0b0b]/95 p-4 shadow-2xl backdrop-blur-xl sm:absolute sm:-bottom-8 sm:-right-6 sm:mt-0 sm:w-[290px]">
-                    <p className="mb-3 font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-muted-foreground/60">
-                      Envelope status
-                    </p>
-                    <div className="space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-muted-foreground">
-                          Sealed body
-                        </span>
-                        <span className="font-mono text-[10px] text-foreground/70">
-                          AES-256-GCM
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-muted-foreground">
-                          Arc anchor
-                        </span>
-                        <span className="font-mono text-[10px] text-foreground/70">
-                          SHA-256 · on Arc
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-muted-foreground">
-                          Settlement
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
-                          Active
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-3 flex items-center gap-2 border-t border-white/5 pt-3 text-[10px] text-muted-foreground/70">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-status-pulse" />
-                      All systems sealed
-                    </div>
-                  </div>
+                  </dl>
                 </div>
               </div>
             </div>
@@ -318,294 +261,156 @@ export default function Explore() {
         </div>
       </section>
 
-      {/* 4. TWO GLASS CARDS — WAX SEAL / SETTLEMENT */}
-      <section className="relative z-10 px-4 py-12">
-        <div className="mx-auto grid max-w-7xl gap-6 lg:grid-cols-2">
-          <ScrollReveal delay={0.05}>
-            <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-8 backdrop-blur-sm sm:p-10">
+      {/* 4. PROOF + SETTLEMENT */}
+      <section className={`${section} py-12`}>
+        <div className={`${container} grid gap-6 lg:grid-cols-2`}>
+          <ScrollReveal delay={0.05} className="h-full">
+            <article className="vault-card flex h-full flex-col p-7 sm:p-10">
               <div className="relative mb-10 flex h-44 items-center justify-center">
-                <div className="absolute h-40 w-40 rounded-full border border-white/5" />
-                <div className="absolute h-28 w-28 rounded-full border border-white/10" />
+                <div className="absolute h-40 w-40 rounded-full border border-[var(--v-line)]" />
+                <div className="absolute h-28 w-28 rounded-full border border-[var(--v-line2)]" />
                 <div className="absolute h-40 w-40 animate-[spin_24s_linear_infinite]">
-                  <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-primary/70" />
+                  <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[var(--v-icon)]" />
                 </div>
-                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/5 shadow-[0_0_40px_rgba(201,206,212,0.18)]">
-                  <Fingerprint className="h-7 w-7 text-seal" />
+                <div className="vault-status-tile flex h-16 w-16 items-center justify-center rounded-2xl">
+                  <Fingerprint className="h-7 w-7 text-[var(--v-icon)]" />
                 </div>
               </div>
-              <h3 className="mb-4 text-2xl font-light tracking-tight text-foreground sm:text-3xl">
-                The digital wax seal.
-              </h3>
-              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+              <VaultHeading eyebrow="02 · Anchor" title="The digital" accent="wax seal." />
+              <p className="mt-5 text-sm leading-relaxed text-[var(--v-muted)]">
                 How do you prove a private document wasn&apos;t altered? Before
                 encryption, Envelo generates a{" "}
-                <strong className="font-medium text-foreground">
-                  SHA-256 fingerprint
-                </strong>{" "}
+                <strong className="font-medium text-[var(--v-ink)]">SHA-256 fingerprint</strong>{" "}
                 of the plaintext invoice and anchors it directly on the Arc
                 blockchain.
               </p>
-              <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-4 text-sm leading-relaxed text-[var(--v-muted)]">
                 Before payment, Envelo checks that Arc holds the same
                 fingerprint as the sealed invoice record. After an authorized
                 viewer opens and decrypts the invoice, the separate Verify
                 action recomputes its fingerprint against both records.
               </p>
-              <div className="mt-auto">
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[10px] text-muted-foreground">
+              <div className="mt-auto pt-8">
+                <span className="vault-soft inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-plexmono text-[10px] text-[var(--v-muted)]">
                   0x8f3a9b2e4c…
-                  <span className="uppercase tracking-widest text-seal/80">
-                    SHA-256
-                  </span>
+                  <span className="uppercase tracking-[0.2em] text-[var(--v-icon)]">SHA-256</span>
                 </span>
               </div>
-            </div>
+            </article>
           </ScrollReveal>
 
-          <ScrollReveal delay={0.15}>
-            <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-8 backdrop-blur-sm sm:p-10">
+          <ScrollReveal delay={0.15} className="h-full">
+            <article className="vault-card flex h-full flex-col p-7 sm:p-10">
               <div className="relative mb-10 flex h-44 items-center justify-center">
-                <div className="w-full max-w-[280px] space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0b0b0b]/90 px-4 py-3 shadow-xl">
-                    <span className="flex items-center gap-2.5 text-xs text-muted-foreground">
-                      <Coins className="h-4 w-4 text-primary" />
+                <div className="w-full max-w-[290px] space-y-3">
+                  <div className="vault-soft flex items-center justify-between rounded-xl px-4 py-3">
+                    <span className="flex items-center gap-2.5 text-xs text-[var(--v-muted)]">
+                      <Coins className="h-4 w-4 text-[var(--v-icon)]" />
                       Invoice settled
                     </span>
-                    <span className="font-mono text-xs text-foreground/80">
-                      12.50 USDC
-                    </span>
+                    <span className="font-plexmono text-xs text-[var(--v-ink)]">12.50 USDC</span>
                   </div>
-                  <div className="ml-8 flex items-center justify-between rounded-xl border border-white/10 bg-[#0b0b0b]/90 px-4 py-3 shadow-xl">
-                    <span className="flex items-center gap-2.5 text-xs text-muted-foreground">
-                      <Anchor className="h-4 w-4 text-primary" />
-                      Anchor gas
+                  <div className="vault-soft ml-8 flex items-center justify-between rounded-xl px-4 py-3">
+                    <span className="flex items-center gap-2.5 text-xs text-[var(--v-muted)]">
+                      <Anchor className="h-4 w-4 text-[var(--v-icon)]" />
+                      Anchor fee
                     </span>
-                    <span className="font-mono text-xs text-foreground/80">
-                      sender pays
-                    </span>
+                    <span className="font-plexmono text-xs text-[var(--v-ink)]">paid by Envelo</span>
                   </div>
                 </div>
               </div>
-              <h3 className="mb-4 text-2xl font-light tracking-tight text-foreground sm:text-3xl">
-                Transparent settlement.
-              </h3>
-              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
+              <VaultHeading eyebrow="03 · Settle" title="Transparent" accent="settlement." />
+              <p className="mt-5 text-sm leading-relaxed text-[var(--v-muted)]">
                 Payments settle in{" "}
-                <strong className="font-medium text-foreground">
-                  real USDC
-                </strong>{" "}
+                <strong className="font-medium text-[var(--v-ink)]">real USDC</strong>{" "}
                 on Arc Mainnet, sent from the client&apos;s own wallet straight
                 to the sender&apos;s linked payout wallet.
               </p>
-              <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-4 text-sm leading-relaxed text-[var(--v-muted)]">
                 Envelo pays the small anchor fee and never holds the payment
                 funds. Want to try it first? Turn on testnet in Wallet settings
                 and use free test USDC.
               </p>
-              <div className="mt-auto">
+              <div className="mt-auto pt-8">
                 <Link
                   href="/how-it-works"
-                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary/80"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-[var(--v-icon)] transition-colors hover:text-[var(--v-ink)]"
                 >
                   See the gas economics
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                 </Link>
               </div>
-            </div>
+            </article>
           </ScrollReveal>
         </div>
       </section>
 
-      {/* 5. NUMBERED SHOWCASE — PRIVACY & PROOF */}
-      <section className="relative z-10 px-4 py-28">
-        <div className="mx-auto max-w-7xl">
+      {/* 5. LIVE ON ARC */}
+      <section className={`${section} py-24`}>
+        <div className={container}>
           <ScrollReveal>
-            <div className="mb-20 grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
-              <div>
-                <p className="mb-8 font-mono text-xs tracking-[0.3em] text-muted-foreground/50">
-                  #2 / 04
-                </p>
-                <h2 className="text-[2.6rem] font-medium uppercase !leading-[0.98] tracking-[-0.02em] sm:text-6xl lg:text-7xl">
-                  <span className="block text-foreground">Offering</span>
-                  <span className="block text-foreground">Unmatched</span>
-                  <span className="block text-muted-foreground/50">
-                    Privacy &amp;
-                  </span>
-                  <span className="block text-muted-foreground/50">Proof.</span>
-                </h2>
-              </div>
-              <p className="max-w-xs text-sm leading-relaxed text-muted-foreground lg:pb-2">
+            <div className="mb-12 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+              <VaultHeading
+                eyebrow="Live numbers"
+                title="Privacy for the details."
+                accent="Proof for everyone."
+              />
+              <p className="max-w-xs text-sm leading-relaxed text-[var(--v-muted)] lg:pb-2">
                 Every sealed invoice keeps its details private while its
                 integrity stays publicly checkable on Arc.
               </p>
             </div>
           </ScrollReveal>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[1.05fr_1fr]">
-            {/* phone mockup */}
-            <ScrollReveal delay={0.1}>
-              <div className="mx-auto w-full max-w-[320px] rounded-[44px] border border-white/10 bg-[#0a0a0a] p-3 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]">
-                <div className="rounded-[34px] border border-white/5 bg-[#050505] p-6">
-                  <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-muted-foreground/60">
-                    <span>09:41</span>
-                    <div className="h-4 w-16 rounded-full bg-black ring-1 ring-white/10" />
-                    <span className="tracking-tighter">●●●</span>
-                  </div>
-                  <div className="mb-6 flex items-center justify-between">
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/5 bg-white/[0.04]">
-                      <ChevronLeft className="h-3.5 w-3.5 text-muted-foreground" />
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+            <ScrollReveal delay={0.05}>
+              <div className="vault-card vault-pay p-7 sm:p-9">
+                <p className="vault-eyebrow">Settled on Arc Mainnet</p>
+                <p
+                  className="vault-amount mt-5 font-serif text-[52px] font-light leading-none tracking-[-0.03em] sm:text-[64px]"
+                  data-testid="text-usdc-settled"
+                >
+                  {formatUsd(metrics.data?.totals.usdcSettled)}
+                </p>
+                <p className="mt-3 text-sm text-[var(--v-muted)]">USDC paid through Envelo invoices, all time.</p>
+                <dl className="mt-8 grid grid-cols-2 gap-3 border-t border-[var(--v-line)] pt-6">
+                  <BigStat
+                    label="Invoices paid"
+                    value={metrics.data ? metrics.data.totals.invoicesPaid.toLocaleString("en-US") : "—"}
+                  />
+                  <BigStat
+                    label="Invoices anchored"
+                    value={metrics.data ? metrics.data.totals.invoicesAnchored.toLocaleString("en-US") : "—"}
+                  />
+                </dl>
+                <div className="mt-8 flex flex-wrap gap-2">
+                  {["AES-256-GCM", "SHA-256", "USDC", "Arc Mainnet", "Chain 5042"].map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-full border border-[var(--v-line)] px-3 py-1 font-plexmono text-[10px] text-[var(--v-muted)]"
+                    >
+                      {chip}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/5 bg-white/[0.04] px-3 py-1 text-[10px] font-medium text-foreground">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      Envelo Core
-                    </span>
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/5 bg-white/[0.04]">
-                      <MoreHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
-                    </span>
-                  </div>
-
-                  <p className="mb-1 text-center text-[9px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/60">
-                    Settled on Arc Mainnet
-                  </p>
-                  <p className="mb-2 text-center text-[2rem] font-semibold tracking-tight text-foreground" data-testid="text-usdc-settled">
-                    {formatUsd(metrics.data?.totals.usdcSettled)}
-                  </p>
-                  <div className="mb-4 flex items-center justify-center gap-2">
-                    <span className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                      {metrics.data
-                        ? `${metrics.data.totals.invoicesPaid.toLocaleString("en-US")} paid`
-                        : "live"}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/60">
-                      USDC, all time
-                    </span>
-                  </div>
-
-                  <svg
-                    viewBox="0 0 260 84"
-                    className="mb-3 h-20 w-full"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop
-                          offset="0%"
-                          stopColor="hsl(24 95% 53%)"
-                          stopOpacity="0.35"
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="hsl(24 95% 53%)"
-                          stopOpacity="0"
-                        />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d="M0 64 C 24 58, 36 44, 58 48 S 96 66, 118 56 S 150 26, 175 30 S 214 50, 232 38 L 260 24 L 260 84 L 0 84 Z"
-                      fill="url(#chartFill)"
-                    />
-                    <path
-                      d="M0 64 C 24 58, 36 44, 58 48 S 96 66, 118 56 S 150 26, 175 30 S 214 50, 232 38 L 260 24"
-                      fill="none"
-                      stroke="hsl(24 95% 53%)"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-
-                  <div className="mb-6 flex items-center justify-center gap-1.5">
-                    {["1H", "1D", "1W", "1M", "1Y"].map((t) => (
-                      <span
-                        key={t}
-                        className={
-                          t === "1W"
-                            ? "rounded-md bg-primary px-2.5 py-1 text-[9px] font-bold text-primary-foreground"
-                            : "rounded-md px-2.5 py-1 text-[9px] font-medium text-muted-foreground/50"
-                        }
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mb-6 flex items-start justify-center gap-7">
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary shadow-[0_8px_24px_-6px_rgba(201,206,212,0.6)]">
-                        <Plus className="h-4.5 w-4.5 text-primary-foreground" />
-                      </span>
-                      <span className="text-[9px] font-medium text-muted-foreground">
-                        New
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/5 bg-white/[0.05]">
-                        <Send className="h-4 w-4 text-foreground/80" />
-                      </span>
-                      <span className="text-[9px] font-medium text-muted-foreground">
-                        Pay
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-2">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/5 bg-white/[0.05]">
-                        <BadgeCheck className="h-4 w-4 text-foreground/80" />
-                      </span>
-                      <span className="text-[9px] font-medium text-muted-foreground">
-                        Verify
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-white/5 bg-white/[0.03] p-4">
-                    <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/60">
-                      Active anchor
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-foreground">
-                        Arc Mainnet
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-400">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-status-pulse" />
-                        Synced
-                      </span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             </ScrollReveal>
 
-            {/* side cards */}
             <div className="space-y-6">
-              <ScrollReveal delay={0.15}>
-                <div className="rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-7 backdrop-blur-sm">
+              <ScrollReveal delay={0.12}>
+                <div className="vault-card p-7">
                   <LiveNetworkStats data={metrics.data} isError={metrics.isError} />
                   <Link
                     href="/how-it-works"
-                    className="group mb-6 flex w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-white/10"
+                    className={`${ghostButton} w-full`}
                   >
                     View how anchoring works
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                    <ArrowRight className="ml-2 h-3.5 w-3.5" />
                   </Link>
-                  <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                    Privacy-grade sealing with public integrity checks and
-                    clear settlement records on Arc Mainnet.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {["AES-256-GCM", "SHA-256", "USDC", "Arc Mainnet", "Chain 5042"].map(
-                      (chip) => (
-                        <span
-                          key={chip}
-                          className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[10px] text-muted-foreground"
-                        >
-                          {chip}
-                        </span>
-                      ),
-                    )}
-                  </div>
                 </div>
               </ScrollReveal>
-
-              <ScrollReveal delay={0.25}>
-                <div className="rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-7 backdrop-blur-sm">
+              <ScrollReveal delay={0.2}>
+                <div className="vault-card p-7">
                   <LiveActivity data={metrics.data} isError={metrics.isError} />
                 </div>
               </ScrollReveal>
@@ -614,22 +419,22 @@ export default function Explore() {
         </div>
       </section>
 
-      {/* 6. DEMO IFRAME */}
-      <section className="relative z-10 px-4 py-24">
-        <div className="mx-auto max-w-7xl space-y-12">
-          <ScrollReveal className="mx-auto max-w-2xl space-y-4 text-center">
-            <h2 className="text-4xl font-light tracking-tight sm:text-5xl">
-              See Envelo in action
-            </h2>
-            <p className="text-lg text-muted-foreground">
-              Press play for a 60-second walkthrough of the complete invoice
-              and payment flow.
-            </p>
+      {/* 6. DEMO */}
+      <section className={`${section} py-20`}>
+        <div className={`${container} space-y-10`}>
+          <ScrollReveal>
+            <VaultHeading
+              align="center"
+              eyebrow="60-second walkthrough"
+              title="See Envelo"
+              accent="in action."
+              intro="Press play for a 60-second walkthrough of the complete invoice and payment flow."
+            />
           </ScrollReveal>
 
-          <ScrollReveal delay={0.2}>
-            <div className="group rounded-[28px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-2 shadow-2xl backdrop-blur-sm">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[22px] border border-white/5 bg-background sm:aspect-video">
+          <ScrollReveal delay={0.15}>
+            <div className="vault-card group p-2">
+              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[18px] border border-[var(--v-line)] bg-[#050505] sm:aspect-video">
                 {!demoStarted ? (
                   <button
                     type="button"
@@ -642,31 +447,23 @@ export default function Explore() {
                     }}
                     aria-label="Play the Envelo demo video"
                     data-testid="button-demo-play"
-                    className="absolute inset-0 z-10 flex h-full w-full flex-col items-center justify-center gap-6 bg-transparent"
+                    className="absolute inset-0 z-10 flex h-full w-full flex-col items-center justify-center gap-6"
                   >
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
-                    <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_40px_rgba(201,206,212,0.45)] transition-transform duration-300 group-hover:scale-110">
-                      <Play
-                        className="h-8 w-8 translate-x-1"
-                        fill="currentColor"
-                      />
+                    <span className="vault-cta relative flex h-20 w-20 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-105">
+                      <Play className="h-8 w-8 translate-x-0.5" fill="currentColor" />
                     </span>
-                    <div className="relative space-y-2 text-center">
-                      <span className="block text-xl font-light tracking-tight text-foreground">
-                        Watch the demo
-                      </span>
-                      <span className="block text-sm text-muted-foreground">
+                    <span className="relative space-y-1.5 text-center">
+                      <span className="block font-serif text-2xl font-semibold text-white">Watch the demo</span>
+                      <span className="block text-sm text-white/60">
                         Seal, anchor, pay, share, and verify - in 60 seconds.
                       </span>
-                    </div>
+                    </span>
                   </button>
                 ) : (
                   <>
                     {!iframeLoaded && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm">
-                        <div className="flex flex-col items-center gap-4 text-muted-foreground">
-                          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-r-transparent" />
-                        </div>
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/60 border-r-transparent" />
                       </div>
                     )}
                     <iframe
@@ -684,40 +481,37 @@ export default function Explore() {
               </div>
             </div>
 
-            <div className="mt-8 flex justify-center">
-              <Button
-                asChild
-                variant="link"
-                className="font-normal text-muted-foreground hover:text-foreground"
+            <div className="mt-6 flex justify-center">
+              <a
+                href="/demo-video/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 text-sm text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
+                data-testid="link-demo-new-tab"
+                onClick={() =>
+                  trackEvent("explore_demo_opened", {
+                    location: "demo_section",
+                    action: "new_tab",
+                  })
+                }
               >
-                <a
-                  href="/demo-video/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="link-demo-new-tab"
-                  onClick={() =>
-                    trackEvent("explore_demo_opened", {
-                      location: "demo_section",
-                      action: "new_tab",
-                    })
-                  }
-                >
-                  Open demo in new tab <ArrowRight className="ml-2 h-4 w-4" />
-                </a>
-              </Button>
+                Open demo in new tab
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </a>
             </div>
           </ScrollReveal>
         </div>
       </section>
 
-      {/* 7. TRUST BOUNDARIES & CUSTODY */}
-      <section className="relative z-10 px-4 py-24">
-        <div className="mx-auto max-w-7xl space-y-16">
-          <ScrollReveal className="mx-auto max-w-2xl space-y-4 text-center">
-            <h2 className="text-4xl font-light tracking-tight sm:text-5xl">
+      {/* 7. TRUST BOUNDARY */}
+      <section className={`${section} py-20`}>
+        <div className={`${container} space-y-12`}>
+          <ScrollReveal className="mx-auto max-w-2xl text-center">
+            <p className="vault-eyebrow mb-4">Who sees what</p>
+            <h2 className="font-serif text-[30px] font-semibold leading-[1.1] tracking-[-0.015em] sm:text-[40px]">
               The Trust Boundary
             </h2>
-            <p className="text-xl text-muted-foreground">
+            <p className="mt-5 text-base leading-relaxed text-[var(--v-muted)] sm:text-lg">
               No one layer has the full picture. Your privacy relies on strict
               separation of concerns between your device, our servers, and the
               Arc blockchain.
@@ -725,160 +519,119 @@ export default function Explore() {
           </ScrollReveal>
 
           <div className="grid gap-6 lg:grid-cols-3">
-            <ScrollReveal delay={0.1}>
-              <div className="h-full rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-8 backdrop-blur-sm">
-                <p className="mb-6 font-mono text-xs tracking-[0.3em] text-primary/80">
-                  01
-                </p>
-                <div className="mb-4 flex items-center gap-3 font-medium text-foreground">
-                  <KeyRound className="h-5 w-5 text-primary" /> Your Browser
-                </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Authorized browsers are where the sealed document is opened
-                  and private envelope keys live. We provide a
-                  passphrase-locked, browser-generated download for backup. If
-                  you lose the backup and passphrase, they cannot be reset.
-                  After a key reset, someone who can still open an old invoice
-                  must re-share it with your new key.
-                </p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal delay={0.2}>
-              <div className="h-full rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-8 backdrop-blur-sm">
-                <p className="mb-6 font-mono text-xs tracking-[0.3em] text-primary/80">
-                  02
-                </p>
-                <div className="mb-4 flex items-center gap-3 font-medium text-foreground">
-                  <Database className="h-5 w-5 text-primary" /> Our Server
-                </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Stores the encrypted invoice body and wrapped keys, plus the
-                  invoice number, amount, due date, parties, status, and
-                  fingerprint needed to run the workflow. It cannot read sealed
-                  fields such as line items or notes. You can grant and revoke
-                  viewers, though revocation cannot erase data already read.
-                </p>
-              </div>
-            </ScrollReveal>
-            <ScrollReveal delay={0.3}>
-              <div className="h-full rounded-[24px] border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-8 backdrop-blur-sm">
-                <p className="mb-6 font-mono text-xs tracking-[0.3em] text-primary/80">
-                  03
-                </p>
-                <div className="mb-4 flex items-center gap-3 font-medium text-foreground">
-                  <Fingerprint className="h-5 w-5 text-primary" /> Arc networks
-                </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Records the fingerprint and anchor time, then wallet
-                  addresses, payment status, and amount when settled. Invoices
-                  live on Arc Mainnet, Chain ID 5042. Envelo pays the small anchor
-                  fee, and clients pay USDC from their own wallet straight to the
-                  sender&apos;s linked payout wallet. An optional testnet sandbox
-                  (Arc Testnet, Chain ID 5042002, free test USDC) is there for
-                  trying Envelo out.
-                </p>
-              </div>
-            </ScrollReveal>
+            <TrustCard n="01" icon={<KeyRound className="h-5 w-5" />} title="Your Browser" delay={0.05}>
+              Authorized browsers are where the sealed document is opened
+              and private envelope keys live. We provide a
+              passphrase-locked, browser-generated download for backup. If
+              you lose the backup and passphrase, they cannot be reset.
+              After a key reset, someone who can still open an old invoice
+              must re-share it with your new key.
+            </TrustCard>
+            <TrustCard n="02" icon={<Database className="h-5 w-5" />} title="Our Server" delay={0.12}>
+              Stores the encrypted invoice body and wrapped keys, plus the
+              invoice number, amount, due date, parties, status, and
+              fingerprint needed to run the workflow. It cannot read sealed
+              fields such as line items or notes. You can grant and revoke
+              viewers, though revocation cannot erase data already read.
+            </TrustCard>
+            <TrustCard n="03" icon={<Fingerprint className="h-5 w-5" />} title="Arc networks" delay={0.2}>
+              Records the fingerprint and anchor time, then wallet
+              addresses, payment status, and amount when settled. Invoices
+              live on Arc Mainnet, Chain ID 5042. Envelo pays the small anchor
+              fee, and clients pay USDC from their own wallet straight to the
+              sender&apos;s linked payout wallet. An optional testnet sandbox
+              (Arc Testnet, Chain ID 5042002, free test USDC) is there for
+              trying Envelo out.
+            </TrustCard>
           </div>
         </div>
       </section>
 
       {/* 8. SHIELDED USDC */}
-      <section className="relative z-10 overflow-hidden px-4 py-16">
+      <section className={`${section} py-12`}>
         <ScrollReveal>
-          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] border border-primary/20 bg-primary/5 p-8 backdrop-blur-sm sm:p-16">
-            <div className="pointer-events-none absolute right-0 top-0 h-[600px] w-[600px] -translate-y-1/2 translate-x-1/3 rounded-full bg-primary/20 blur-[100px]" />
-
-            <div className="relative z-10 max-w-2xl space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-                <EyeOff className="h-3.5 w-3.5" />
-                Coming Soon
+          <div className={`${container} vault-card relative overflow-hidden p-8 sm:p-14`}>
+            <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--v-glow)] opacity-70 blur-3xl" />
+            <div className="relative grid gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+              <div className="max-w-2xl">
+                <span className="vault-soft mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-plexmono text-[10px] uppercase tracking-[0.2em] text-[var(--v-ink2)]">
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Coming soon
+                </span>
+                <h2 className="font-serif text-[30px] font-semibold leading-[1.1] tracking-[-0.015em] sm:text-[40px]">
+                  Shielded USDC.
+                  <span className="block vault-accent">Not live yet.</span>
+                </h2>
+                <p className="mt-5 text-base leading-relaxed text-[var(--v-muted)] sm:text-lg">
+                  Sealed invoice-body details such as line items and notes remain
+                  private to authorized viewers, while the settlement stays
+                  visible on the invoice&apos;s block explorer. Shielded USDC is
+                  coming soon, pending
+                  Arc&apos;s official support for confidential transfers.
+                </p>
               </div>
-              <h2 className="text-4xl font-light tracking-tight text-foreground sm:text-5xl">
-                Shielded USDC.
-              </h2>
-              <p className="text-lg leading-relaxed text-muted-foreground">
-                Sealed invoice-body details such as line items and notes remain
-                private to authorized viewers, while the settlement stays
-                visible on the invoice&apos;s block explorer. Shielded USDC is
-                coming soon, pending
-                Arc&apos;s official support for confidential transfers.
-              </p>
+              <div className="vault-status-tile hidden h-28 w-28 items-center justify-center rounded-3xl lg:flex">
+                <Lock className="h-10 w-10 text-[var(--v-icon)]" />
+              </div>
             </div>
           </div>
         </ScrollReveal>
       </section>
 
       {/* 9. FINAL CTA */}
-      <section className="relative z-10 px-4 py-32 text-center">
-        <ScrollReveal className="mx-auto max-w-2xl space-y-8">
-          <h2 className="text-4xl font-light tracking-tight text-foreground sm:text-6xl">
-            Ready to seal your first invoice?
-          </h2>
-          <p className="text-xl text-muted-foreground">
-            Send a private invoice with public proof on Arc Mainnet.
-          </p>
+      <section className={`${section} py-28`}>
+        <ScrollReveal className="mx-auto max-w-2xl text-center">
+          <VaultHeading
+            align="center"
+            title="Ready to seal"
+            accent="your first invoice?"
+            intro="Send a private invoice with public proof on Arc Mainnet."
+          />
           {isSignedIn ? (
-            <div className="flex justify-center pt-4">
-              <Button
-                asChild
-                size="lg"
-                className="h-14 rounded-full border border-white/15 bg-white/[0.05] px-10 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground shadow-[0_14px_50px_-12px_rgba(201,206,212,0.55)] transition-all hover:bg-white/10"
+            <div className="mt-10 flex justify-center">
+              <Link
+                href="/dashboard"
+                className={`${ctaButton} h-13 px-8 py-3.5`}
                 data-testid="button-cta-dashboard"
+                onClick={() =>
+                  trackEvent("explore_cta_clicked", {
+                    location: "final",
+                    action: "open_dashboard",
+                  })
+                }
               >
-                <Link
-                  href="/dashboard"
-                  onClick={() =>
-                    trackEvent("explore_cta_clicked", {
-                      location: "final",
-                      action: "open_dashboard",
-                    })
-                  }
-                >
-                  Open your dashboard
-                </Link>
-              </Button>
+                Open your dashboard
+              </Link>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center gap-3 pt-4 sm:flex-row">
-              <Button
-                asChild
-                size="lg"
-                className="h-14 w-full rounded-full border border-white/15 bg-white/[0.05] px-10 text-[11px] font-bold uppercase tracking-[0.18em] text-foreground shadow-[0_14px_50px_-12px_rgba(201,206,212,0.55)] transition-all hover:bg-white/10 hover:shadow-[0_14px_60px_-10px_rgba(201,206,212,0.7)] sm:w-auto"
+            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link
+                href="/sign-up"
+                className={`${ctaButton} w-full px-8 py-3.5 sm:w-auto`}
                 data-testid="button-cta-signup"
+                onClick={() => {
+                  rememberExploreSignupIntent("final");
+                  trackEvent("explore_cta_clicked", {
+                    location: "final",
+                    action: "sign_up",
+                  });
+                }}
               >
-                <Link
-                  href="/sign-up"
-                  onClick={() => {
-                    rememberExploreSignupIntent("final");
-                    trackEvent("explore_cta_clicked", {
-                      location: "final",
-                      action: "sign_up",
-                    });
-                  }}
-                >
-                  Create your account
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="ghost"
-                className="h-14 w-full rounded-full px-8 text-sm font-medium text-muted-foreground transition-all hover:bg-white/5 hover:text-foreground sm:w-auto"
+                Create your account
+              </Link>
+              <Link
+                href="/sign-in"
+                className={`${ghostButton} w-full px-7 py-3.5 text-sm sm:w-auto`}
                 data-testid="button-cta-signin"
+                onClick={() =>
+                  trackEvent("explore_cta_clicked", {
+                    location: "final",
+                    action: "sign_in",
+                  })
+                }
               >
-                <Link
-                  href="/sign-in"
-                  onClick={() =>
-                    trackEvent("explore_cta_clicked", {
-                      location: "final",
-                      action: "sign_in",
-                    })
-                  }
-                >
-                  Sign in
-                </Link>
-              </Button>
+                Sign in
+              </Link>
             </div>
           )}
         </ScrollReveal>
@@ -886,5 +639,128 @@ export default function Explore() {
 
       <SiteFooter />
     </div>
+  );
+}
+
+/** A sample of the real invoice screen, as decoration: nothing here is clickable. */
+function SampleInvoice() {
+  return (
+    <div className="relative mx-auto w-full max-w-[460px]" aria-hidden="true">
+      <div className="vault-card p-6 sm:p-7">
+        <div className="flex items-start justify-between gap-3">
+          <p className="vault-eyebrow text-[10px]">Sample · Invoice INV-0042</p>
+          <span className="vault-soft rounded-full px-2.5 py-0.5 text-[11px] text-[var(--v-ink2)]">Awaiting Payment</span>
+        </div>
+        <p className="mt-4 font-serif text-[26px] font-semibold leading-[1.12]">
+          Nila Studio
+          <span className="block vault-accent">requests a payment.</span>
+        </p>
+        <p className="mt-5 flex items-baseline gap-2">
+          <span className="vault-amount font-serif text-[52px] font-light leading-none tracking-[-0.03em]">1,500.00</span>
+          <span className="font-plexmono text-xs tracking-[0.14em] text-[var(--v-muted)]">USDC</span>
+        </p>
+        <div className="vault-sealed mt-6 flex items-center gap-3 rounded-2xl p-3.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--v-line)] bg-[var(--v-card)] text-[var(--v-icon)]">
+            <Lock className="h-4 w-4" />
+          </span>
+          <span className="text-[13px] text-[var(--v-ink2)]">
+            Line items and notes are sealed
+            <span className="block text-xs text-[var(--v-muted)]">Only Nila Studio and Coral Labs can open them.</span>
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            ["Sealed", "0x8f3a…c42a"],
+            ["Anchored", "tx 0x3c91…7b19"],
+          ].map(([t, s]) => (
+            <span key={t} className="vault-soft rounded-xl px-3 py-2.5">
+              <span className="flex items-center gap-1.5 text-xs font-medium">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--v-ok)]" /> {t}
+              </span>
+              <span className="mt-0.5 block truncate font-plexmono text-[10px] text-[var(--v-muted)]">{s}</span>
+            </span>
+          ))}
+          <span className="vault-pending rounded-xl px-3 py-2.5">
+            <span className="flex items-center gap-1.5 text-xs font-medium">
+              <span className="vault-pending-dot h-1.5 w-1.5 rounded-full border border-[var(--v-muted)]" /> Paid
+            </span>
+            <span className="mt-0.5 block font-plexmono text-[10px] text-[var(--v-muted)]">waiting</span>
+          </span>
+        </div>
+      </div>
+
+      <div className="vault-card vault-pay relative -mt-6 ml-10 p-5 sm:ml-16 sm:-mr-6">
+        <div className="flex items-center gap-3">
+          <span className="vault-status-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+            <Wallet className="h-4.5 w-4.5 text-[var(--v-icon)]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">Pay from your wallet</p>
+            <p className="text-xs text-[var(--v-muted)]">Straight to Nila Studio · Arc gas from your wallet</p>
+          </div>
+        </div>
+        <span className="vault-cta mt-4 flex h-11 items-center justify-center rounded-full text-sm font-semibold">
+          Review &amp; pay 1,500.00 USDC
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Point({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-4">
+      <span className="vault-soft mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--v-icon)]">
+        {icon}
+      </span>
+      <span className="text-sm leading-relaxed text-[var(--v-muted)]">{children}</span>
+    </li>
+  );
+}
+
+function StatusRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <dt className="text-[var(--v-muted)]">{label}</dt>
+      <dd className="font-plexmono text-[10px] text-[var(--v-ink2)]">{value}</dd>
+    </div>
+  );
+}
+
+function BigStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="vault-soft rounded-2xl p-4">
+      <dt className="vault-eyebrow text-[9.5px]">{label}</dt>
+      <dd className="mt-2 font-serif text-3xl font-light">{value}</dd>
+    </div>
+  );
+}
+
+function TrustCard({
+  n,
+  icon,
+  title,
+  delay,
+  children,
+}: {
+  n: string;
+  icon: ReactNode;
+  title: string;
+  delay: number;
+  children: ReactNode;
+}) {
+  return (
+    <ScrollReveal delay={delay} className="h-full">
+      <article className="vault-card h-full p-7 sm:p-8">
+        <div className="flex items-center justify-between">
+          <span className="vault-status-tile flex h-11 w-11 items-center justify-center rounded-xl text-[var(--v-icon)]">
+            {icon}
+          </span>
+          <span className="font-plexmono text-xs tracking-[0.3em] text-[var(--v-faint)]">{n}</span>
+        </div>
+        <h3 className="mt-6 font-serif text-xl font-semibold">{title}</h3>
+        <p className="mt-3 text-sm leading-relaxed text-[var(--v-muted)]">{children}</p>
+      </article>
+    </ScrollReveal>
   );
 }

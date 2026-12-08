@@ -53,11 +53,11 @@ function timeAgo(iso: string | null, now = Date.now()): string | null {
 
 function Stat({ label, value, testId, className = "" }: { label: string; value: string; testId: string; className?: string }) {
   return (
-    <div className={`min-w-0 rounded-xl border border-white/5 bg-white/[0.04] p-3.5 ${className}`}>
-      <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/50">
+    <div className={`vault-soft min-w-0 rounded-xl p-3.5 ${className}`}>
+      <p className="vault-eyebrow mb-1.5 text-[9px] tracking-[0.18em]">
         {label}
       </p>
-      <p className="truncate font-mono text-sm font-semibold text-foreground" data-testid={testId}>
+      <p className="truncate font-plexmono text-sm font-medium text-[var(--v-ink)]" data-testid={testId}>
         {value}
       </p>
     </div>
@@ -80,18 +80,18 @@ export function LiveNetworkStats({ data, isError }: Props) {
     <>
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3.5">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-primary/30 bg-gradient-to-b from-primary/30 to-primary/10 shadow-[0_0_24px_rgba(201,206,212,0.25)]">
-            <Anchor className="h-5 w-5 text-primary" />
+          <span className="vault-status-tile flex h-11 w-11 items-center justify-center rounded-xl">
+            <Anchor className="h-5 w-5 text-[var(--v-icon)]" />
           </span>
           <div>
-            <h3 className="text-base font-semibold tracking-tight text-foreground">Arc Network</h3>
-            <p className="text-xs text-muted-foreground/70" data-testid="text-network-status">
+            <h3 className="font-serif text-lg font-semibold">Arc Network</h3>
+            <p className="text-xs text-[var(--v-muted)]" data-testid="text-network-status">
               {status}
             </p>
           </div>
         </div>
         <span
-          className={`h-2 w-2 rounded-full ${reachable ? "bg-emerald-400 animate-status-pulse" : "bg-amber-400"}`}
+          className={`h-2 w-2 rounded-full ${reachable ? "bg-[var(--v-ok)] animate-status-pulse" : "bg-[var(--v-warn)]"}`}
           aria-hidden="true"
         />
       </div>
@@ -130,26 +130,24 @@ function EventRow({ e }: { e: PublicMetricsEvent }) {
       data-testid={`row-activity-${e.kind}`}
     >
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-          paid ? "border-emerald-400/20 bg-emerald-400/10" : "border-violet-400/20 bg-violet-400/10"
-        }`}
+        className="vault-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
       >
         {paid ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+          <CheckCircle2 className="h-4 w-4 text-[var(--v-ok)]" />
         ) : (
-          <Anchor className="h-4 w-4 text-violet-400" />
+          <Anchor className="h-4 w-4 text-[var(--v-icon)]" />
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground">
+        <p className="text-sm font-medium text-[var(--v-ink)]">
           {paid ? "Payment settled" : "Invoice anchored"}
         </p>
-        <p className="truncate font-mono text-[10px] text-muted-foreground/60">
+        <p className="truncate font-plexmono text-[10px] text-[var(--v-muted)]">
           {detail}
           {when ? ` · ${when}` : ""}
         </p>
       </div>
-      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-foreground" />
+      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--v-faint)] transition-colors group-hover:text-[var(--v-ink)]" />
     </a>
   );
 }
@@ -160,22 +158,22 @@ export function LiveActivity({ data, isError }: Props) {
   return (
     <>
       <div className="mb-5 flex items-center justify-between">
-        <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.24em] text-muted-foreground/60">
+        <p className="vault-eyebrow text-[10px]">
           Live on Arc Mainnet
         </p>
-        <span className="h-1.5 w-1.5 rounded-full bg-primary animate-status-pulse" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--v-ok)] animate-status-pulse" />
       </div>
       <div className="space-y-4">
         {recent.map((e) => (
           <EventRow key={`${e.kind}-${e.txHash}`} e={e} />
         ))}
         {data && recent.length === 0 && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-[var(--v-muted)]">
             No mainnet activity yet. The first anchored invoice will show up here.
           </p>
         )}
         {!data && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-[var(--v-muted)]">
             {isError ? "Activity cannot be loaded right now." : "Loading activity…"}
           </p>
         )}
@@ -185,7 +183,7 @@ export function LiveActivity({ data, isError }: Props) {
           href={data.network.registryUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-5 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          className="mt-6 inline-flex items-center gap-1.5 text-xs text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
           data-testid="link-registry-explorer"
         >
           Check every anchor on the Arc explorer
