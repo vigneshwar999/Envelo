@@ -21,6 +21,8 @@ export interface WalletChainInfo {
   name: string;
   rpcUrl: string;
   explorerBaseUrl: string;
+  /** Defaults to Arc's native USDC; Base and other EVM chains pass ETH. */
+  nativeCurrency?: { name: string; symbol: string; decimals: number };
 }
 
 /**
@@ -150,7 +152,7 @@ export async function ensureChain(chain: WalletChainInfo): Promise<void> {
           {
             chainId: chain.chainIdHex,
             chainName: chain.name,
-            nativeCurrency: { name: 'USDC', symbol: 'USDC', decimals: 18 },
+            nativeCurrency: chain.nativeCurrency ?? { name: 'USDC', symbol: 'USDC', decimals: 18 },
             rpcUrls: [chain.rpcUrl],
             blockExplorerUrls: [chain.explorerBaseUrl],
           },
@@ -217,4 +219,40 @@ export async function payFromBrowserWallet(
   await ensureChain(chain);
   const txHash = await sendPayment(from, tx);
   return { txHash, from };
+}
+
+/**
+ * Send a contract call with no value attached (the Base bridge steps). The
+ * caller must already have checked it with checkBridgeRequest in ./cctp.
+ */
+export async function sendContractCall(from: string, tx: { to: string; data: string }, what: string): Promise<string> {
+  const provider = providerOrThrow();
+  let hash: unknown;
+  try {
+    hash = await provider.request({
+      method: 'eth_sendTransaction',
+      params: [{ from, to: tx.to, data: tx.data, value: '0x0' }],
+    });
+  } catch (err) {
+    if (isUserRejection(err)) {
+      throw new WalletError('rejected', `You rejected the ${what} in the wallet, so nothing was sent.`);
+    }
+    throw new WalletError('failed', errorMessage(err));
+  }
+  if (typeof hash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
+    throw new WalletError('failed', 'The wallet did not return a transaction hash.');
+  }
+  return hash;
+}
+
+/** The connected account without opening a prompt, or null. */
+export async function currentAccount(): Promise<string | null> {
+  if (!hasBrowserWallet()) return null;
+  try {
+    const accounts = await (window.ethereum as Eip1193Provider).request({ method: 'eth_accounts' });
+    const first = Array.isArray(accounts) ? accounts[0] : undefined;
+    return typeof first === 'string' && /^0x[0-9a-fA-F]{40}$/.test(first) ? first : null;
+  } catch {
+    return null;
+  }
 }
