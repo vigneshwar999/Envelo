@@ -260,7 +260,7 @@ export function NewInvoice() {
             <p className="vault-eyebrow">New invoice</p>
             <h1 id="new-invoice-heading" className="mt-3 font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] sm:text-[34px]">
               New sealed invoice
-              <em className="block font-normal italic vault-italic">for your client's eyes only.</em>
+              <span className="block vault-accent">for your client's eyes only.</span>
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--v-muted)]">
               The invoice body is encrypted in your browser before it is saved.
@@ -474,7 +474,7 @@ export function NewInvoice() {
               <p id="preview-heading" className="vault-eyebrow">Preview · what {clientLabel} sees</p>
               <p className="mt-4 font-serif text-[24px] font-semibold leading-[1.15]">
                 {me?.displayName ?? 'You'}
-                <em className="block font-normal italic vault-italic">requests a payment.</em>
+                <span className="block vault-accent">requests a payment.</span>
               </p>
               <p className="mt-5 flex items-baseline gap-2">
                 <span className="vault-amount font-serif text-[44px] font-light leading-none tracking-[-0.03em]" data-testid="text-preview-amount">

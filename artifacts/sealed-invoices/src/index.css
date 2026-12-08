@@ -152,7 +152,7 @@
   --v-ink2: #cfd3d7;
   --v-muted: #8d8d8d;
   --v-faint: #6b6b6b;
-  --v-italic: #c9ced4;
+  --v-accent-line: #c9ced4;
   --v-eyebrow: #8d8d8d;
   --v-icon: #e5e5e5;
   --v-amount: linear-gradient(180deg, #ffffff, #a9adb1);
@@ -204,7 +204,7 @@ html.light {
   --v-ink2: #3b3f45;
   --v-muted: #64686f;
   --v-faint: #a3a7ad;
-  --v-italic: var(--v-acc);
+  --v-accent-line: var(--v-acc);
   --v-eyebrow: var(--v-acc);
   --v-icon: var(--v-acc);
   --v-amount: linear-gradient(180deg, #16181b 35%, #4a4f57);
@@ -244,7 +244,7 @@ html.light {
   text-transform: uppercase;
   color: var(--v-eyebrow);
 }
-.vault-italic { color: var(--v-italic); }
+.vault-accent { color: var(--v-accent-line); }
 .vault-amount {
   background: var(--v-amount);
   -webkit-background-clip: text;
