@@ -45,7 +45,7 @@ export function Dashboard() {
             <span>Welcome back{me ? `, ${me.displayName}` : ''}</span>
             {me && <EditDisplayNameDialog />}
           </h1>
-          <p className="font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] vault-accent sm:text-[36px]">
+          <p className="mt-1 font-serif text-[22px] font-semibold leading-snug tracking-[-0.005em] vault-accent sm:text-[26px]">
             Your invoices, sealed and on record.
           </p>
         </div>
@@ -141,7 +141,7 @@ export function Dashboard() {
                         <span className="vault-soft flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
                           {getEventIcon(event.kind)}
                         </span>
-                        <p className="text-sm leading-relaxed text-[var(--v-ink2)]">{event.detail}</p>
+                        <p className="min-w-0 text-sm leading-relaxed text-[var(--v-ink2)] [overflow-wrap:anywhere]">{event.detail}</p>
                       </div>
                       <time
                         dateTime={event.createdAt}

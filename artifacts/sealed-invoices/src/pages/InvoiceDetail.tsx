@@ -924,7 +924,7 @@ export function InvoiceDetail() {
               {events?.map((event: InvoiceEvent) => (
                 <div key={event.id} className="relative border-l border-[var(--v-line)] pb-4 pl-6 last:border-transparent last:pb-0">
                   <div className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--v-icon)] ring-4 ring-background" />
-                  <p className="mb-0.5 text-sm font-medium leading-relaxed text-[var(--v-ink2)]">{event.detail}</p>
+                  <p className="mb-0.5 min-w-0 text-sm font-medium leading-relaxed text-[var(--v-ink2)] [overflow-wrap:anywhere]">{event.detail}</p>
                   <p className="font-plexmono text-xs text-[var(--v-muted)]">{format(new Date(event.createdAt), 'MMM d, yyyy h:mm a')}</p>
                   {event.txHash && (
                     <a href={`${explorerBaseUrl}/tx/${event.txHash}`} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block max-w-full truncate font-plexmono text-[10px] text-[var(--v-icon)] hover:underline">
