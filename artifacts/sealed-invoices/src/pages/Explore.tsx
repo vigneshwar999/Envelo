@@ -76,8 +76,8 @@ export default function Explore() {
 
       {/* 1. HERO */}
       <section className={`${section} pt-32 pb-20 sm:pt-40`}>
-        <div className={`${container} grid items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]`}>
-          <ScrollReveal>
+        <div className={`${container} flex flex-col items-center`}>
+          <ScrollReveal className="flex flex-col items-center text-center">
             <span className="vault-soft mb-8 inline-flex items-center gap-2.5 rounded-full px-3.5 py-1.5 text-xs text-[var(--v-ink2)]">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--v-ok)] opacity-60" />
@@ -89,11 +89,12 @@ export default function Explore() {
             <VaultHeading
               as="h1"
               size="hero"
+              align="center"
               title="Private paperwork."
               accent="Public proof."
             />
 
-            <p className="mt-7 max-w-xl text-base leading-relaxed text-[var(--v-muted)] sm:text-lg">
+            <p className="mx-auto mt-7 max-w-xl text-base leading-relaxed text-[var(--v-muted)] sm:text-lg">
               Envelo seals sensitive invoice details in your browser, anchors
               proof on Arc Mainnet, and lets clients pay in USDC straight to your wallet.
             </p>
@@ -114,7 +115,7 @@ export default function Explore() {
                   Open your dashboard <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : (
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center">
                   <Link
                     href="/sign-up"
                     className={`${ctaButton} h-12 px-7`}
@@ -147,7 +148,7 @@ export default function Explore() {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal delay={0.15}>
+          <ScrollReveal delay={0.15} className="mt-16 w-full sm:mt-20">
             <SampleInvoice />
           </ScrollReveal>
         </div>
@@ -645,7 +646,7 @@ export default function Explore() {
 /** A sample of the real invoice screen, as decoration: nothing here is clickable. */
 function SampleInvoice() {
   return (
-    <div className="relative mx-auto w-full max-w-[460px]" aria-hidden="true">
+    <div className="relative mx-auto w-full max-w-[500px]" aria-hidden="true">
       <div className="vault-card p-6 sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <p className="vault-eyebrow text-[10px]">Sample · Invoice INV-0042</p>
@@ -689,7 +690,7 @@ function SampleInvoice() {
         </div>
       </div>
 
-      <div className="vault-card vault-pay relative -mt-6 ml-10 p-5 sm:ml-16 sm:-mr-6">
+      <div className="vault-card vault-pay relative -mt-6 mx-4 p-5 sm:mx-8">
         <div className="flex items-center gap-3">
           <span className="vault-status-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
             <Wallet className="h-4.5 w-4.5 text-[var(--v-icon)]" />
