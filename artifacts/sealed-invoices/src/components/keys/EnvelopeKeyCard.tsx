@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMe } from '@/context/UserContext';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ctaButton } from '@/lib/vaultStyles';
+import { ctaButton, ghostButton } from '@/lib/vaultStyles';
+import { BringKeyFromOldSite, shouldOfferKeyHandoff } from './BringKeyFromOldSite';
 import { BackupKeyDialog } from './BackupKeyDialog';
 import { RestoreKeyDialog } from './RestoreKeyDialog';
 import { RotateKeyDialog } from './RotateKeyDialog';
@@ -92,10 +93,11 @@ export function EnvelopeKeyCard() {
             <p className="text-xs leading-relaxed text-[var(--v-muted)]">
               Restore your key from a backup file to unlock your invoices on this device.
             </p>
+            {shouldOfferKeyHandoff() && <BringKeyFromOldSite />}
             <div className="pt-1">
               <button
                 type="button"
-                className={`${ctaButton} w-full`}
+                className={`${shouldOfferKeyHandoff() ? ghostButton : ctaButton} w-full`}
                 onClick={() => setRestoreOpen(true)}
                 data-testid="button-restore-key"
               >

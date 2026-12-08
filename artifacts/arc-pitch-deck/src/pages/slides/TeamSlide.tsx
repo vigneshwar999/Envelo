@@ -59,7 +59,7 @@ export default function TeamSlide() {
             <div className="mt-[2vh] flex flex-col gap-[1.6vh]">
               <div className="flex items-center justify-between gap-[2vw] border-b border-white/10 pb-[1.4vh]">
                 <span className="text-[1.8vw] text-text/90">Live app</span>
-                <span className="font-mono text-[1.6vw] text-text">envelo.online</span>
+                <span className="font-mono text-[1.6vw] text-text">envelo.in</span>
               </div>
               <div className="flex items-center justify-between gap-[2vw] border-b border-white/10 pb-[1.4vh]">
                 <span className="text-[1.8vw] text-text/90">X</span>

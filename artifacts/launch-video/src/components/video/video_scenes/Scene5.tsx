@@ -58,7 +58,7 @@ export default function Scene5() {
         >
           <span>Live on Arc Testnet</span>
           <span className="text-brand-500 font-black">·</span>
-          <span className="text-white font-medium">envelo.online</span>
+          <span className="text-white font-medium">envelo.in</span>
         </motion.div>
       </div>
     </motion.div>

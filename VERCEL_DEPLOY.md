@@ -23,7 +23,7 @@ Replit is not needed to host or operate the production app.
 ## 2. Login — Clerk
 
 1. Use your own Clerk production instance and configure its application
-   domain for `envelo.online` and the sign-in methods you want.
+   domain for `envelo.in` and the sign-in methods you want.
 2. Store its production publishable and secret keys in Vercel environment
    variables. The publishable key is compiled into the browser; the secret
    key must remain server-side.

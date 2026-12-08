@@ -207,6 +207,15 @@ export function hasPrivateKey(userId: string): boolean {
   return localStorage.getItem(privKeyStorageKey(userId)) !== null;
 }
 
+/** Both halves of this user's key as stored here, or null. Used only by the domain-move key handoff. */
+export function readStoredKeyPair(
+  userId: string,
+): { publicKeyJwk: string; privateKeyJwk: string } | null {
+  const priv = localStorage.getItem(privKeyStorageKey(userId));
+  const pub = localStorage.getItem(pubKeyStorageKey(userId));
+  return priv && pub ? { publicKeyJwk: pub, privateKeyJwk: priv } : null;
+}
+
 // ---------- staged key rotation (crash-safe two-phase commit) ----------
 //
 // During a key rotation, the ONLY copy of the new private key lives in this

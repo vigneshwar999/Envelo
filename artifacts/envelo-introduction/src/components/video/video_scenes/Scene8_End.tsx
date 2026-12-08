@@ -48,7 +48,7 @@ export function Scene8_End() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.5, duration: 0.9, ease: EASE_OUT }}
       >
-        <span>envelo.online</span>
+        <span>envelo.in</span>
         <span style={{ color: MUTED }}>·</span>
         <span style={{ color: MUTED }}>@enveloarc</span>
         <span style={{ color: MUTED }}>·</span>

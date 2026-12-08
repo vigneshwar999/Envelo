@@ -1,7 +1,7 @@
 const shipped = [
   {
     title: "Web app, live",
-    body: "envelo.online, open sign-up with real accounts since 31 Aug 2026.",
+    body: "envelo.in, open sign-up with real accounts since 31 Aug 2026.",
   },
   {
     title: "Mobile app",

@@ -93,6 +93,6 @@
     "filepath": "src/pages/slides/TeamSlide.tsx",
     "title": "Team",
     "description": "Founder card, background placeholder, and the contact panel.",
-    "speakerNotes": "Introduce yourself: what you have built before and why invoicing. Everything in this deck was built on Arc since August 2026: the contract, the web app, the mobile app, and the test suite that runs against the chain. Finish with the ask to try the live app at envelo.online and the contact details. Replace the bracketed placeholders before sending."
+    "speakerNotes": "Introduce yourself: what you have built before and why invoicing. Everything in this deck was built on Arc since August 2026: the contract, the web app, the mobile app, and the test suite that runs against the chain. Finish with the ask to try the live app at envelo.in and the contact details. Replace the bracketed placeholders before sending."
   }
 ]
