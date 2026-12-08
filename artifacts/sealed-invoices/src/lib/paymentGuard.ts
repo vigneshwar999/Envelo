@@ -9,7 +9,9 @@
 //     (hardcoded below, not taken from the server),
 //   - the call is payInvoice and nothing else,
 //   - the payee and amount inside it are exactly what the sheet displays.
-// Envelo never asks a wallet for signatures, token approvals or permits, and
+// Envelo never asks a wallet for signatures or permits. The only token
+// approval anywhere is the exact-amount one to Circle's bridge when paying
+// from Base, checked separately in ./cctp (checkBridgeRequest), and
 // this module never sends anything itself.
 
 /** SealedInvoiceRegistry v4, per Arc network. Must match api-server networks.ts. */

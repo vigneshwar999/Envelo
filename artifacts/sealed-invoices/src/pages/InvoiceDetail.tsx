@@ -22,6 +22,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RestoreKeyDialog } from '@/components/keys/RestoreKeyDialog';
 import { BackupReminderBanner } from '@/components/keys/BackupReminderBanner';
 import { PayApprovalDialog } from '@/components/invoices/PayApprovalDialog';
+import { PayFromBasePanel, forgetBridge } from '@/components/invoices/PayFromBasePanel';
+import { BASE_FOR_ARC } from '@/lib/cctp';
+import { loadPendingBridge } from '@/lib/bridgeFlow';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft, Download, Lock, Unlock, ShieldAlert, ShieldCheck, Activity, CheckCircle2, Copy, Key, KeyRound, Globe, FlaskConical, Wallet, Clock } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -116,6 +119,13 @@ export function InvoiceDetail() {
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [isResharing, setIsResharing] = useState(false);
   const [payApprovalOpen, setPayApprovalOpen] = useState(false);
+  // "Other chain" (Base via Circle's bridge) only where a route is configured.
+  const bridgeAvailable = !!invoice && !!BASE_FOR_ARC[invoice.chainId];
+  const [payMethod, setPayMethod] = useState<'wallet' | 'base'>('wallet');
+  // A bridge already sent for this invoice: reopen on that tab to finish it.
+  useEffect(() => {
+    if (bridgeAvailable && id && loadPendingBridge(id)) setPayMethod('base');
+  }, [bridgeAvailable, id]);
 
   // Lost-key states, straight from the server's wrapped-key bookkeeping:
   // my own copy is gone (locked out until the other party re-shares), or the
@@ -705,13 +715,29 @@ export function InvoiceDetail() {
             <>
               <section className="vault-card vault-pay p-6 sm:p-7" aria-labelledby="pay-heading">
                 <div className="vault-tabs grid grid-cols-3 gap-1.5 rounded-2xl p-1.5 text-[13px] font-medium" role="list" aria-label="Payment methods">
-                  <span role="listitem" className="vault-cta flex items-center justify-center rounded-xl px-2 py-2.5 text-center" aria-current="true">
+                  <MethodTab active={payMethod === 'wallet'} onClick={() => setPayMethod('wallet')} testId="tab-pay-wallet">
                     {live ? 'Wallet' : 'Test wallet'}
-                  </span>
+                  </MethodTab>
                   <SoonTab label="Passkey" />
-                  <SoonTab label="Other chain" />
+                  {bridgeAvailable ? (
+                    <MethodTab active={payMethod === 'base'} onClick={() => setPayMethod('base')} testId="tab-pay-other-chain">
+                      Other chain
+                    </MethodTab>
+                  ) : (
+                    <SoonTab label="Other chain" />
+                  )}
                 </div>
 
+                {payMethod === 'base' && bridgeAvailable ? (
+                  <PayFromBasePanel
+                    invoiceId={id}
+                    arcChainId={invoice.chainId}
+                    amountUsdc={invoice.amountUsdc}
+                    payeeName={invoice.freelancerName}
+                    onReadyToPay={() => setPayApprovalOpen(true)}
+                  />
+                ) : (
+                <>
                 <div className="mt-6 text-center">
                   <StatusTile icon={<Wallet className="h-9 w-9" />} />
                   <h2 id="pay-heading" className="mt-4 font-serif text-[22px] font-semibold">
@@ -773,6 +799,8 @@ export function InvoiceDetail() {
                     <p>{(payMutation.error as any)?.data?.error || 'Could not process payment. Please try again.'}</p>
                   </div>
                 )}
+                </>
+                )}
               </section>
               <PayApprovalDialog
                 open={payApprovalOpen}
@@ -782,6 +810,7 @@ export function InvoiceDetail() {
                 confirmPending={payMutation.isPending}
                 onExternalPaid={(result) => {
                   setPayApprovalOpen(false);
+                  forgetBridge(id);
                   toast({ title: 'Payment Complete', description: result.message });
                   refreshAfterPayment();
                 }}
@@ -980,6 +1009,33 @@ function ProofChip({
     <div className={className} data-testid={testId}>
       {body}
     </div>
+  );
+}
+
+function MethodTab({
+  active,
+  onClick,
+  testId,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="listitem"
+      onClick={onClick}
+      aria-current={active ? 'true' : undefined}
+      data-testid={testId}
+      className={`flex items-center justify-center whitespace-nowrap rounded-xl px-2 py-2.5 text-center transition ${
+        active ? 'vault-cta' : 'text-[var(--v-muted)] hover:text-[var(--v-ink)]'
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
