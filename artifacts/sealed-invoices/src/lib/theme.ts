@@ -1,10 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-// Light mode is rolling out screen by screen with the "Night Vault"
-// redesign. The preference is remembered in this browser, but it only
-// takes effect on screens that have been redesigned for both themes
-// (THEMED_ROUTES). Every other screen stays dark until it is converted,
-// so nobody lands on a half-styled light page.
+// Light mode for the "Night Vault" design. The preference is remembered in
+// this browser. Each redesigned screen calls useThemedScreen() to apply it;
+// the sign-in and sign-up pages are drawn by Clerk with a dark theme, so
+// they stay dark and the header hides the toggle there.
 
 export type ThemePreference = 'dark' | 'light';
 
@@ -53,9 +52,9 @@ export function useThemePreference(): ThemePreference {
   return useSyncExternalStore(subscribe, snapshot, () => 'dark');
 }
 
-/** Screens redesigned for both themes: the dashboard, new invoice, and invoice pages. */
+/** Every screen supports both themes except Clerk's sign-in and sign-up pages. */
 export function isThemedRoute(location: string): boolean {
-  return /^\/dashboard\/?$/.test(location) || /^\/invoices\/[^/]+\/?$/.test(location);
+  return !/^\/sign-(in|up)(\/|$)/.test(location);
 }
 
 /** Pure rule: light only when chosen AND the current screen supports it. */

@@ -74,7 +74,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </span>
             {mainnetOn !== undefined && (
               <span
-                className="ml-0.5 hidden items-center rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-muted-foreground lg:inline-flex"
+                className="ml-0.5 hidden items-center rounded-full border border-[var(--v-line)] px-2 py-0.5 font-plexmono text-[8.5px] uppercase tracking-[0.14em] text-muted-foreground lg:inline-flex"
                 data-testid="badge-header-network"
               >
                 {mainnetOn ? "Arc Mainnet" : "Arc Testnet"}
@@ -244,30 +244,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Suspense>
             ) : (
               <div className="hidden items-center gap-1.5 sm:flex">
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className="rounded-full text-xs font-medium text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                <Link
+                  href="/sign-in"
+                  className="rounded-full px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  data-testid="link-header-signin"
                 >
-                  <Link href="/sign-in" data-testid="link-header-signin">
-                    Sign in
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="sm"
-                  className="h-9 rounded-full border border-white/15 bg-white/[0.06] px-4 text-[10px] font-bold uppercase tracking-[0.18em] text-foreground shadow-none hover:bg-white/10 transition-all"
+                  Sign in
+                </Link>
+                <Link
+                  href="/sign-up"
+                  className="vault-cta flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold"
+                  data-testid="link-header-signup"
                 >
-                  <Link
-                    href="/sign-up"
-                    className="flex items-center gap-2"
-                    data-testid="link-header-signup"
-                  >
-                    Create account
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </Button>
+                  Create account
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
             )}
           </div>
