@@ -31,6 +31,20 @@
       "maxDuration": 60
     }
   },
+  "redirects": [
+    {
+      "source": "/((?!key-handoff|assets/).*)",
+      "has": [{ "type": "host", "value": "envelo.online" }],
+      "destination": "https://envelo.in/$1",
+      "permanent": true
+    },
+    {
+      "source": "/((?!key-handoff|assets/).*)",
+      "has": [{ "type": "host", "value": "www.envelo.online" }],
+      "destination": "https://envelo.in/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/demo-video", "destination": "/demo-video/index.html" },

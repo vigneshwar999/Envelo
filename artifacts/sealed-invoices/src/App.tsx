@@ -9,6 +9,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Shell } from '@/components/layout/Shell';
 import { Skeleton } from '@/components/ui/skeleton';
+import { HANDOFF_PATH } from '@/lib/keyHandoff';
 
 const AuthPage = lazy(() => import('@/pages/AuthPage'));
 const Explore = lazy(() => import('@/pages/Explore'));
@@ -21,6 +22,7 @@ const HowItWorks = lazy(() => import('@/pages/HowItWorks'));
 const Terms = lazy(() => import('@/pages/Terms'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const NotFound = lazy(() => import('@/pages/not-found'));
+const KeyHandoff = lazy(() => import('@/pages/KeyHandoff'));
 const UserProvider = lazy(() =>
   import('@/context/UserContext').then(({ UserProvider: Provider }) => ({
     default: Provider,
@@ -304,6 +306,15 @@ function ClerkProviderWithRoutes() {
 }
 
 export default function App() {
+  // The domain-move key handoff runs on the old address, where sign-in no
+  // longer works, so it renders on its own: no Clerk, no shell, no API.
+  if (window.location.pathname === `${basePath}${HANDOFF_PATH}`) {
+    return (
+      <Suspense fallback={null}>
+        <KeyHandoff />
+      </Suspense>
+    );
+  }
   return (
     <WouterRouter base={basePath}>
       <ClerkProviderWithRoutes />

@@ -33,7 +33,7 @@ export function Scene9_End() {
 
       <div className="absolute flex justify-center" style={{ left: 0, right: 0, top: '30.2vw' }}>
         <TypeText
-          text="envelo.online"
+          text="envelo.in"
           active={beat >= 1}
           speed={55}
           style={{ fontFamily: 'var(--font-display)', fontWeight: 500, fontSize: '3.6vw', letterSpacing: '-0.02em', ...silverTextStyle }}
