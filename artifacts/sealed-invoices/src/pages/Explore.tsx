@@ -688,9 +688,8 @@ function SampleInvoice() {
             <span className="mt-0.5 block font-plexmono text-[10px] text-[var(--v-muted)]">waiting</span>
           </span>
         </div>
-      </div>
 
-      <div className="vault-card vault-pay relative -mt-6 mx-4 p-5 sm:mx-8">
+        <div className="mt-6 border-t border-[var(--v-line)] pt-6">
         <div className="flex items-center gap-3">
           <span className="vault-status-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
             <Wallet className="h-4.5 w-4.5 text-[var(--v-icon)]" />
@@ -700,9 +699,10 @@ function SampleInvoice() {
             <p className="text-xs text-[var(--v-muted)]">Straight to Nila Studio · Arc gas from your wallet</p>
           </div>
         </div>
-        <span className="vault-cta mt-4 flex h-11 items-center justify-center rounded-full text-sm font-semibold">
+        <span className="vault-cta mt-4 flex h-12 items-center justify-center rounded-full text-sm font-semibold">
           Review &amp; pay 1,500.00 USDC
         </span>
+        </div>
       </div>
     </div>
   );
