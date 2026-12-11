@@ -1,15 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-  <!-- Envelo favicon: Seal-O mark on a dark tile (silver theme) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 160 160">
+  <!-- Envelo favicon: the flat E tile (the E key mark without its back layer, which is lost at tab size). -->
   <defs>
-    <linearGradient id="enveloSilverFav" x1="20" y1="180" x2="180" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#9ea2a3"/>
-      <stop offset=".5" stop-color="#f3f3f3"/>
-      <stop offset="1" stop-color="#b3b6b7"/>
-    </linearGradient>
+    <mask id="enveloTile" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
+      <path d="M176 100L175.93 123.22L175.72 131.36L175.36 137.34L174.86 142.23L174.22 146.4L173.43 150.05L172.49 153.31L171.39 156.23L170.14 158.86L168.72 161.25L167.14 163.41L165.37 165.37L163.41 167.14L161.25 168.72L158.86 170.14L156.23 171.39L153.31 172.49L150.05 173.43L146.4 174.22L142.23 174.86L137.34 175.36L131.36 175.72L123.22 175.93L100 176L76.78 175.93L68.64 175.72L62.66 175.36L57.77 174.86L53.6 174.22L49.95 173.43L46.69 172.49L43.77 171.39L41.14 170.14L38.75 168.72L36.59 167.14L34.63 165.37L32.86 163.41L31.28 161.25L29.86 158.86L28.61 156.23L27.51 153.31L26.57 150.05L25.78 146.4L25.14 142.23L24.64 137.34L24.28 131.36L24.07 123.22L24 100L24.07 76.78L24.28 68.64L24.64 62.66L25.14 57.77L25.78 53.6L26.57 49.95L27.51 46.69L28.61 43.77L29.86 41.14L31.28 38.75L32.86 36.59L34.63 34.63L36.59 32.86L38.75 31.28L41.14 29.86L43.77 28.61L46.69 27.51L49.95 26.57L53.6 25.78L57.77 25.14L62.66 24.64L68.64 24.28L76.78 24.07L100 24L123.22 24.07L131.36 24.28L137.34 24.64L142.23 25.14L146.4 25.78L150.05 26.57L153.31 27.51L156.23 28.61L158.86 29.86L161.25 31.28L163.41 32.86L165.37 34.63L167.14 36.59L168.72 38.75L170.14 41.14L171.39 43.77L172.49 46.69L173.43 49.95L174.22 53.6L174.86 57.77L175.36 62.66L175.72 68.64L175.93 76.78Z" fill="#fff"/>
+      <path d="M84 79 H200 M84 121 H200" stroke="#000" stroke-width="20" stroke-linecap="round"/>
+    </mask>
   </defs>
-  <rect width="180" height="180" rx="40" fill="#0B0B0C"/>
-  <g transform="translate(90 90) scale(0.92) translate(-100 -100)">
-    <circle cx="100" cy="100" r="61" fill="none" stroke="url(#enveloSilverFav)" stroke-width="21"/>
-    <path d="M44.53 68.08 L100 112 L155.47 68.08" fill="none" stroke="url(#enveloSilverFav)" stroke-width="11.5" stroke-linejoin="miter" stroke-miterlimit="10"/>
-  </g>
+  <rect fill="#5442c4" width="200" height="200" mask="url(#enveloTile)"/>
 </svg>

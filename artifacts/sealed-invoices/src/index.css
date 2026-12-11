@@ -280,7 +280,7 @@ html.light .vault-ghost {
 }
 html.light .vault-pending-dot { border-color: var(--v-acc); }
 html.light .vault-pending { background: color-mix(in srgb, var(--v-acc) 4%, #fffdfa); }
-/* The silver logo turns graphite on cream so the thin ring stays crisp. */
+/* The silver E key turns graphite on cream so its edges and slots stay crisp. */
 html.light .vault-pill img { filter: brightness(0.42) contrast(1.3); }
 
 /* Light-mode bridge for older shared pieces (header menu, dialogs, badges)
