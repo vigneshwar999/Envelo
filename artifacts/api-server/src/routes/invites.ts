@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, count, desc, eq, gt } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull } from "drizzle-orm";
 import { db, invitesTable, usersTable, type InviteRow } from "@workspace/db";
 import {
   ClaimInviteBody,
@@ -205,12 +205,18 @@ router.post("/invites/:inviteId/revoke", async (req, res) => {
     });
     return;
   }
+  // Guarded: a claim committing between the check above and this write
+  // must win, not be overwritten.
   const [row] = await db
     .update(invitesTable)
     .set({ revokedAt: new Date(), claimWrappedKey: null })
-    .where(eq(invitesTable.id, invite.id))
+    .where(and(eq(invitesTable.id, invite.id), isNull(invitesTable.claimedAt), isNull(invitesTable.revokedAt)))
     .returning();
-  res.json(RevokeInviteResponse.parse(toInvite(row!, new Date())));
+  if (!row) {
+    res.status(409).json({ error: "Your client opened this invite just now, so it can't be withdrawn. Refresh the page." });
+    return;
+  }
+  res.json(RevokeInviteResponse.parse(toInvite(row, new Date())));
 });
 
 router.post("/invites/:inviteId/relink", async (req, res) => {
@@ -239,9 +245,13 @@ router.post("/invites/:inviteId/relink", async (req, res) => {
       claimWrappedKey: parsed.data.claimWrappedKey,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     })
-    .where(eq(invitesTable.id, invite.id))
+    .where(and(eq(invitesTable.id, invite.id), isNull(invitesTable.claimedAt), isNull(invitesTable.revokedAt)))
     .returning();
-  res.json(RelinkInviteResponse.parse(toInvite(row!, new Date())));
+  if (!row) {
+    res.status(409).json({ error: "This invite was just opened or withdrawn, so it needs no new link. Refresh the page." });
+    return;
+  }
+  res.json(RelinkInviteResponse.parse(toInvite(row, new Date())));
 });
 
 type ClaimGate =

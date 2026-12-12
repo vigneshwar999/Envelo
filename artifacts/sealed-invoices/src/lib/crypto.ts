@@ -703,15 +703,22 @@ export async function newClaimKeyForInvite(
   senderUserId: string,
 ): Promise<{ claimKey: string; claimWrappedKey: string }> {
   const privKey = await importPrivateKey(senderUserId);
-  const aesKey = await crypto.subtle.unwrapKey(
-    "raw",
-    b64ToBuf(senderWrappedKey),
-    privKey,
-    { name: "RSA-OAEP" },
-    { name: "AES-GCM" },
-    true,
-    ["encrypt", "decrypt"],
-  );
+  let aesKey: CryptoKey;
+  try {
+    aesKey = await crypto.subtle.unwrapKey(
+      "raw",
+      b64ToBuf(senderWrappedKey),
+      privKey,
+      { name: "RSA-OAEP" },
+      { name: "AES-GCM" },
+      true,
+      ["encrypt", "decrypt"],
+    );
+  } catch {
+    throw new Error(
+      "Your envelope key changed after you sent this invite, so a new link can't be made for it. Withdraw it and send the invoice again.",
+    );
+  }
   return wrapForNewClaimKey(aesKey);
 }
 

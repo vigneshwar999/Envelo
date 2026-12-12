@@ -84,7 +84,9 @@ function SignedOutClaim({ inviteId }: { inviteId: string }) {
     query: { retry: false, queryKey: getGetInvitePreviewQueryKey(inviteId) },
   });
   const hasKey = readClaimKey(inviteId) !== null;
-  const back = encodeURIComponent(window.location.href);
+  // Never the full href: if storage was blocked the key may still be in the
+  // #fragment, and it must not travel in a query string.
+  const back = encodeURIComponent(window.location.origin + window.location.pathname);
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   if (preview.isLoading) return <Loader2 className="mx-auto h-5 w-5 animate-spin text-[var(--v-muted)]" />;
