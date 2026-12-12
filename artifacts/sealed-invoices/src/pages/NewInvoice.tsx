@@ -5,20 +5,24 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useMe } from '@/context/UserContext';
 import {
+  useCreateInvite,
   useCreateInvoice,
   useGetChainStatus,
   useLookupUser,
   getListInvoicesQueryKey,
   getGetDashboardSummaryQueryKey,
+  getListMyInvitesQueryKey,
   type InvoiceInputNetwork,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { sealInvoice, getStoredPublicKeyJwk } from '@/lib/crypto';
+import { sealInvoice, sealInvoiceForInvite, getStoredPublicKeyJwk } from '@/lib/crypto';
+import { inviteLink } from '@/lib/inviteLinks';
+import { InviteLinkCard } from '@/components/invoices/InviteLinkCard';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Lock, Loader2, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Lock, Loader2, Mail, Search, X } from 'lucide-react';
 import { AnchorApprovalDialog } from '@/components/invoices/AnchorApprovalDialog';
 import { Link } from 'wouter';
 import { useTestnetVisibility } from '@/lib/testnetVisibility';
@@ -47,6 +51,8 @@ type ResolvedClient = {
 };
 
 const ADDRESS_SHAPE = /^0x[0-9a-fA-F]{40}$/;
+/** Stands in for a client id while the client is an invite (no account yet). */
+const INVITE_CLIENT = 'invite';
 
 export function NewInvoice() {
   const { me } = useMe();
@@ -70,6 +76,13 @@ export function NewInvoice() {
   const [resolvedClient, setResolvedClient] = useState<ResolvedClient | null>(null);
   const [lookupNote, setLookupNote] = useState<string | null>(null);
   const lookupMutation = useLookupUser();
+  // Set when the client has no account: the invoice is sealed as an invite
+  // and opened by them later through a link. offerInvite holds the email the
+  // lookup could not find, so the note can offer it.
+  const [inviteEmail, setInviteEmail] = useState<string | null>(null);
+  const [offerInvite, setOfferInvite] = useState<string | null>(null);
+  const [sentInvite, setSentInvite] = useState<{ link: string; email: string } | null>(null);
+  const createInviteMutation = useCreateInvite();
 
   // Seal & Send first opens a wallet-style approval sheet; sealing only
   // starts when the user confirms there. The validated values wait here.
@@ -103,6 +116,7 @@ export function NewInvoice() {
   const runLookup = () => {
     const q = clientQuery.trim();
     setLookupNote(null);
+    setOfferInvite(null);
     if (!q) return;
     const looksLikeAddress = ADDRESS_SHAPE.test(q);
     if (!looksLikeAddress && !q.includes('@')) {
@@ -114,10 +128,16 @@ export function NewInvoice() {
       {
         onSuccess: (result) => {
           if (!result.found || !result.user) {
+            if (looksLikeAddress) {
+              setLookupNote(
+                'No account with that wallet address yet. Look your client up by email instead, and you can invite them.',
+              );
+              return;
+            }
             setLookupNote(
-              `No account with that ${looksLikeAddress ? 'wallet address' : 'email'} yet. ` +
-                "Invoices are sealed with the client's own key, so ask them to sign up here first - then look them up again.",
+              'No Envelo account with that email yet. You can still send this invoice: Envelo makes a private link for you to send them, and they open it after signing up with this email.',
             );
+            setOfferInvite(q.toLowerCase());
             return;
           }
           if (result.user.id === me?.id) {
@@ -141,8 +161,18 @@ export function NewInvoice() {
     );
   };
 
+  const startInvite = () => {
+    if (!offerInvite) return;
+    setInviteEmail(offerInvite);
+    setOfferInvite(null);
+    setLookupNote(null);
+    form.setValue('clientId', INVITE_CLIENT, { shouldValidate: true });
+  };
+
   const clearClient = () => {
     setResolvedClient(null);
+    setInviteEmail(null);
+    setOfferInvite(null);
     setClientQuery('');
     setLookupNote(null);
     form.setValue('clientId', '', { shouldValidate: false });
@@ -151,6 +181,12 @@ export function NewInvoice() {
   // Runs after zod validation passes: hold the values and ask for approval.
   const requestApproval = (data: InvoiceFormValues) => {
     setSealError(null);
+    if (inviteEmail && data.clientId === INVITE_CLIENT) {
+      // Nothing is written to Arc now (the anchor happens when they open
+      // the link), so there is no transaction to approve yet.
+      void sealAndCreate(data);
+      return;
+    }
     if (!resolvedClient || resolvedClient.id !== data.clientId) {
       setSealError('Look up your client first - enter their email or wallet address and press Find.');
       return;
@@ -166,6 +202,17 @@ export function NewInvoice() {
 
     setIsSealing(true);
     setSealError(null);
+    if (inviteEmail && data.clientId === INVITE_CLIENT) {
+      try {
+        await sealAsInvite(data, inviteEmail);
+      } catch (err: any) {
+        setSealError(err?.data?.error || err?.message || 'Failed to create the invite.');
+        sealingRef.current = false;
+      } finally {
+        setIsSealing(false);
+      }
+      return;
+    }
     try {
       const client = resolvedClient;
       if (!client || !client.publicKeyJwk || client.id !== data.clientId) {
@@ -238,10 +285,60 @@ export function NewInvoice() {
     }
   };
 
+  // No account yet: seal for yourself plus a claim copy whose key goes only
+  // into the link. The invoice itself is created when they open the link.
+  const sealAsInvite = async (data: InvoiceFormValues, email: string) => {
+    if (!me) return;
+    const ownJwk = getStoredPublicKeyJwk(me.id);
+    if (!ownJwk) {
+      throw new Error("This browser doesn't hold your encryption key. Sign out and back in to set it up.");
+    }
+    const document = {
+      invoiceNumber: data.invoiceNumber,
+      title: data.title,
+      freelancerName: me.displayName,
+      clientName: email,
+      lineItems: [{ description: data.description, quantity: 1, unitPriceUsdc: data.amountUsdc }],
+      notes: data.notes || '',
+      issueDate: new Date().toISOString(),
+      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      amountUsdc: data.amountUsdc,
+    };
+    const sealed = await sealInvoiceForInvite(document, { userId: me.id, publicKeyJwk: ownJwk });
+    const invite = await createInviteMutation.mutateAsync({
+      data: {
+        email,
+        invoiceNumber: data.invoiceNumber,
+        amountUsdc: data.amountUsdc,
+        dueDate: document.dueDate,
+        fingerprint: sealed.fingerprint,
+        ciphertext: sealed.ciphertext,
+        senderWrappedKey: sealed.wrappedKeys[0]!.wrappedKey,
+        senderPublicKeyJwk: ownJwk,
+        claimWrappedKey: sealed.claimWrappedKey,
+        network: liveSelected ? 'mainnet' : 'testnet',
+      },
+    });
+    queryClient.invalidateQueries({ queryKey: getListMyInvitesQueryKey() });
+    setSentInvite({ link: inviteLink(invite.id, sealed.claimKey), email });
+  };
+
   const values = form.watch();
   const amountPreview = /^\d+(\.\d{1,2})?$/.test(values.amountUsdc ?? '') ? formatUsdc(values.amountUsdc) : '0.00';
-  const clientLabel = resolvedClient?.displayName ?? 'your client';
-  const busy = isSealing || createInvoiceMutation.isPending;
+  const clientLabel = resolvedClient?.displayName ?? inviteEmail ?? 'your client';
+  const busy = isSealing || createInvoiceMutation.isPending || createInviteMutation.isPending;
+
+  if (sentInvite) {
+    return (
+      <div className="relative z-10 mx-auto w-full max-w-[620px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <VaultBackground />
+        <InviteLinkCard link={sentInvite.link} email={sentInvite.email} fresh />
+        <Link href="/dashboard" className={`${ghostButton} h-11 w-full`} data-testid="button-invite-done">
+          Done
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="relative z-10 mx-auto w-full max-w-[1060px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -343,7 +440,27 @@ export function NewInvoice() {
                   render={() => (
                     <FormItem>
                       <FormLabel className={labelClass}>Client</FormLabel>
-                      {resolvedClient ? (
+                      {inviteEmail ? (
+                        <div
+                          className="flex h-11 items-center justify-between rounded-xl border border-[var(--v-line2)] bg-[var(--v-soft)] px-3.5"
+                          data-testid="text-client-invite"
+                        >
+                          <span className="flex min-w-0 items-center gap-2 text-sm">
+                            <Mail className="h-4 w-4 shrink-0 text-[var(--v-icon)]" />
+                            <span className="truncate">
+                              Invite · <span className="font-medium">{inviteEmail}</span>
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={clearClient}
+                            aria-label="Change client"
+                            className="text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : resolvedClient ? (
                         <div
                           className="flex h-11 items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--v-ok)_40%,transparent)] bg-[color-mix(in_srgb,var(--v-ok)_8%,transparent)] px-3.5"
                           data-testid="text-client-resolved"
@@ -402,6 +519,16 @@ export function NewInvoice() {
                         >
                           {lookupNote}
                         </p>
+                      )}
+                      {offerInvite && !inviteEmail && (
+                        <button
+                          type="button"
+                          onClick={startInvite}
+                          className={`${ghostButton} h-9 text-xs`}
+                          data-testid="button-client-invite"
+                        >
+                          <Mail className="h-3.5 w-3.5" /> Invite {offerInvite}
+                        </button>
                       )}
                       <FormMessage />
                     </FormItem>
@@ -493,7 +620,14 @@ export function NewInvoice() {
 
               <ol className="mt-6 space-y-3 border-t border-[var(--v-line)] pt-5 text-sm">
                 <Step n={1} title="Sealed in this browser">Only you and {clientLabel} can open the details.</Step>
-                <Step n={2} title="Anchored on Arc">A fingerprint goes onchain as proof. {liveSelected ? 'Envelo pays the anchor fee.' : 'You approve the Arc fee.'}</Step>
+                {inviteEmail ? (
+                  <Step n={2} title="Anchored on Arc when they open it">
+                    You get a private link to send them. When they sign up and open it, the fingerprint goes onchain.{' '}
+                    {liveSelected ? 'Envelo pays the anchor fee.' : 'Your wallet pays the Arc fee then.'}
+                  </Step>
+                ) : (
+                  <Step n={2} title="Anchored on Arc">A fingerprint goes onchain as proof. {liveSelected ? 'Envelo pays the anchor fee.' : 'You approve the Arc fee.'}</Step>
+                )}
                 <Step n={3} title="Paid wallet to wallet">{clientLabel === 'your client' ? 'Your client pays' : `${clientLabel} pays`} in USDC, straight to you.</Step>
               </ol>
 
@@ -516,11 +650,11 @@ export function NewInvoice() {
                 {busy ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Sealing and anchoring...
+                    {inviteEmail ? 'Sealing...' : 'Sealing and anchoring...'}
                   </>
                 ) : (
                   <>
-                    <Lock className="h-4 w-4" /> Seal & Send
+                    <Lock className="h-4 w-4" /> {inviteEmail ? 'Seal & make link' : 'Seal & Send'}
                   </>
                 )}
               </button>

@@ -423,6 +423,116 @@ export interface EnvelopeAccess {
   grantExpiresAt?: string | null;
 }
 
+export type InviteInputNetwork = typeof InviteInputNetwork[keyof typeof InviteInputNetwork];
+
+
+export const InviteInputNetwork = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export interface InviteInput {
+  /** The client's email. Only someone holding it as a verified email can claim. */
+  email: string;
+  invoiceNumber: string;
+  /** Decimal amount as a string, e.g. "125.50" */
+  amountUsdc: string;
+  /** @nullable */
+  dueDate?: string | null;
+  /** SHA-256 hex of the canonical plaintext document, computed in the browser */
+  fingerprint: string;
+  /** Base64 AES-GCM sealed envelope, encrypted in the browser */
+  ciphertext: string;
+  /** The sender's own RSA-OAEP wrapped copy of the AES key */
+  senderWrappedKey: string;
+  /** Echo of the exact registered key the sender's copy was wrapped for */
+  senderPublicKeyJwk: string;
+  /** The AES key wrapped with a one-time claim key (base64 iv + AES-GCM). The claim key itself only ever lives in the invite link's #fragment. */
+  claimWrappedKey: string;
+  network?: InviteInputNetwork;
+}
+
+export interface InviteRelinkInput {
+  claimWrappedKey: string;
+}
+
+export type InviteNetwork = typeof InviteNetwork[keyof typeof InviteNetwork];
+
+
+export const InviteNetwork = {
+  testnet: 'testnet',
+  mainnet: 'mainnet',
+} as const;
+
+export type InviteStatus = typeof InviteStatus[keyof typeof InviteStatus];
+
+
+export const InviteStatus = {
+  open: 'open',
+  claimed: 'claimed',
+  revoked: 'revoked',
+  expired: 'expired',
+} as const;
+
+export interface Invite {
+  id: string;
+  email: string;
+  invoiceNumber: string;
+  amountUsdc: string;
+  /** @nullable */
+  dueDate?: string | null;
+  network: InviteNetwork;
+  status: InviteStatus;
+  expiresAt: string;
+  createdAt: string;
+  /** @nullable */
+  claimedAt?: string | null;
+  /** @nullable */
+  invoiceId?: string | null;
+  /** The sender's own wrapped copy, so their browser can make a new link */
+  senderWrappedKey: string;
+}
+
+export interface InvitePreview {
+  senderName: string;
+  /** The invited email with most of the local part hidden, e.g. "ma…@northwind.studio" */
+  emailHint: string;
+}
+
+export type InviteClaimInfoStatus = typeof InviteClaimInfoStatus[keyof typeof InviteClaimInfoStatus];
+
+
+export const InviteClaimInfoStatus = {
+  open: 'open',
+  claimed: 'claimed',
+} as const;
+
+export interface InviteClaimInfo {
+  status: InviteClaimInfoStatus;
+  senderName: string;
+  /**
+     * Set when this user already claimed it
+     * @nullable
+     */
+  invoiceId?: string | null;
+  /**
+     * Present while open; the claimant's browser unwraps it with the claim key from the link
+     * @nullable
+     */
+  claimWrappedKey?: string | null;
+}
+
+export interface InviteClaimInput {
+  /** Echo of the claimant's registered public key the copy was wrapped for */
+  clientPublicKeyJwk: string;
+  /** The AES key wrapped for the claimant's own public key, in their browser */
+  clientWrappedKey: string;
+}
+
+export interface InviteClaimResult {
+  invoiceId: string;
+}
+
 export interface GrantInput {
   granteeId: string;
   expiresAt: string;

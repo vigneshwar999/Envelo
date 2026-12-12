@@ -23,6 +23,7 @@ const Terms = lazy(() => import('@/pages/Terms'));
 const Privacy = lazy(() => import('@/pages/Privacy'));
 const NotFound = lazy(() => import('@/pages/not-found'));
 const KeyHandoff = lazy(() => import('@/pages/KeyHandoff'));
+const ClaimInvite = lazy(() => import('@/pages/ClaimInvite'));
 const UserProvider = lazy(() =>
   import('@/context/UserContext').then(({ UserProvider: Provider }) => ({
     default: Provider,
@@ -225,6 +226,8 @@ function ShellRoutes() {
               <PrivateUsdc />
             </Protected>
           </Route>
+          {/* Public: the invite link works signed out (preview) and signed in (claim). */}
+          <Route path="/claim/:id" component={ClaimInvite} />
           <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/terms" component={Terms} />
           <Route path="/privacy" component={Privacy} />

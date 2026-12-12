@@ -33,6 +33,13 @@ import type {
   Grant,
   GrantInput,
   HealthStatus,
+  Invite,
+  InviteClaimInfo,
+  InviteClaimInput,
+  InviteClaimResult,
+  InviteInput,
+  InvitePreview,
+  InviteRelinkInput,
   Invoice,
   InvoiceEvent,
   InvoiceInput,
@@ -2541,6 +2548,523 @@ export function useGetAnchorPreview<TData = Awaited<ReturnType<typeof getAnchorP
 
 
 
+
+export const getGetInvitePreviewUrl = (inviteId: string,) => {
+
+
+
+
+  return `/api/public/invites/${inviteId}`
+}
+
+/**
+ * @summary Signed-out preview of an invite - sender name and a masked email only
+ */
+export const getInvitePreview = async (inviteId: string, options?: Parameters<typeof customFetch>[1]): Promise<InvitePreview> => {
+
+  return customFetch<InvitePreview>(getGetInvitePreviewUrl(inviteId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInvitePreviewQueryKey = (inviteId: string,) => {
+    return [
+    `/api/public/invites/${inviteId}`
+    ] as const;
+    }
+
+
+export const getGetInvitePreviewQueryOptions = <TData = Awaited<ReturnType<typeof getInvitePreview>>, TError = ErrorType<ApiMessage>>(inviteId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInvitePreviewQueryKey(inviteId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvitePreview>>> = ({ signal }) => getInvitePreview(inviteId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: inviteId !== null && inviteId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInvitePreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getInvitePreview>>>
+export type GetInvitePreviewQueryError = ErrorType<ApiMessage>
+
+
+/**
+ * @summary Signed-out preview of an invite - sender name and a masked email only
+ */
+
+export function useGetInvitePreview<TData = Awaited<ReturnType<typeof getInvitePreview>>, TError = ErrorType<ApiMessage>>(
+ inviteId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInvitePreview>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInvitePreviewQueryOptions(inviteId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListMyInvitesUrl = () => {
+
+
+
+
+  return `/api/invites`
+}
+
+/**
+ * @summary Invites the signed-in user has sent
+ */
+export const listMyInvites = async ( options?: Parameters<typeof customFetch>[1]): Promise<Invite[]> => {
+
+  return customFetch<Invite[]>(getListMyInvitesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyInvitesQueryKey = () => {
+    return [
+    `/api/invites`
+    ] as const;
+    }
+
+
+export const getListMyInvitesQueryOptions = <TData = Awaited<ReturnType<typeof listMyInvites>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyInvites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyInvitesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyInvites>>> = ({ signal }) => listMyInvites({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyInvites>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMyInvitesQueryResult = NonNullable<Awaited<ReturnType<typeof listMyInvites>>>
+export type ListMyInvitesQueryError = ErrorType<UnauthorizedResponse>
+
+
+/**
+ * @summary Invites the signed-in user has sent
+ */
+
+export function useListMyInvites<TData = Awaited<ReturnType<typeof listMyInvites>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMyInvites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMyInvitesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateInviteUrl = () => {
+
+
+
+
+  return `/api/invites`
+}
+
+/**
+ * @summary Seal an invoice for someone without an account (the invoice is created when they claim it)
+ */
+export const createInvite = async (inviteInput: InviteInput, options?: Parameters<typeof customFetch>[1]): Promise<Invite> => {
+
+  return customFetch<Invite>(getCreateInviteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(inviteInput)
+  }
+);}
+
+
+
+
+
+export const getCreateInviteMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvite>>, TError,{data: BodyType<InviteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createInvite>>, TError,{data: BodyType<InviteInput>}, TContext> => {
+
+const mutationKey = ['createInvite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createInvite>>, {data: BodyType<InviteInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createInvite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateInviteMutationResult = NonNullable<Awaited<ReturnType<typeof createInvite>>>
+    export type CreateInviteMutationBody = BodyType<InviteInput>
+    export type CreateInviteMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Seal an invoice for someone without an account (the invoice is created when they claim it)
+ */
+export const useCreateInvite = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvite>>, TError,{data: BodyType<InviteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createInvite>>,
+        TError,
+        {data: BodyType<InviteInput>},
+        TContext
+      > => {
+      return useMutation(getCreateInviteMutationOptions(options));
+    }
+
+export const getRevokeInviteUrl = (inviteId: string,) => {
+
+
+
+
+  return `/api/invites/${inviteId}/revoke`
+}
+
+/**
+ * @summary Revoke an open invite (sender only). The claim copy is deleted.
+ */
+export const revokeInvite = async (inviteId: string, options?: Parameters<typeof customFetch>[1]): Promise<Invite> => {
+
+  return customFetch<Invite>(getRevokeInviteUrl(inviteId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeInviteMutationOptions = <TError = ErrorType<UnauthorizedResponse | ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeInvite>>, TError,{inviteId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeInvite>>, TError,{inviteId: string}, TContext> => {
+
+const mutationKey = ['revokeInvite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeInvite>>, {inviteId: string}> = (props) => {
+          const {inviteId} = props ?? {};
+
+          return  revokeInvite(inviteId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeInviteMutationResult = NonNullable<Awaited<ReturnType<typeof revokeInvite>>>
+
+    export type RevokeInviteMutationError = ErrorType<UnauthorizedResponse | ApiMessage>
+
+    /**
+ * @summary Revoke an open invite (sender only). The claim copy is deleted.
+ */
+export const useRevokeInvite = <TError = ErrorType<UnauthorizedResponse | ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeInvite>>, TError,{inviteId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokeInvite>>,
+        TError,
+        {inviteId: string},
+        TContext
+      > => {
+      return useMutation(getRevokeInviteMutationOptions(options));
+    }
+
+export const getRelinkInviteUrl = (inviteId: string,) => {
+
+
+
+
+  return `/api/invites/${inviteId}/relink`
+}
+
+/**
+ * @summary Replace the claim copy with one for a new claim key (sender only). Old links stop working; expiry restarts.
+ */
+export const relinkInvite = async (inviteId: string,
+    inviteRelinkInput: InviteRelinkInput, options?: Parameters<typeof customFetch>[1]): Promise<Invite> => {
+
+  return customFetch<Invite>(getRelinkInviteUrl(inviteId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(inviteRelinkInput)
+  }
+);}
+
+
+
+
+
+export const getRelinkInviteMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof relinkInvite>>, TError,{inviteId: string;data: BodyType<InviteRelinkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof relinkInvite>>, TError,{inviteId: string;data: BodyType<InviteRelinkInput>}, TContext> => {
+
+const mutationKey = ['relinkInvite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof relinkInvite>>, {inviteId: string;data: BodyType<InviteRelinkInput>}> = (props) => {
+          const {inviteId,data} = props ?? {};
+
+          return  relinkInvite(inviteId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RelinkInviteMutationResult = NonNullable<Awaited<ReturnType<typeof relinkInvite>>>
+    export type RelinkInviteMutationBody = BodyType<InviteRelinkInput>
+    export type RelinkInviteMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Replace the claim copy with one for a new claim key (sender only). Old links stop working; expiry restarts.
+ */
+export const useRelinkInvite = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof relinkInvite>>, TError,{inviteId: string;data: BodyType<InviteRelinkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof relinkInvite>>,
+        TError,
+        {inviteId: string;data: BodyType<InviteRelinkInput>},
+        TContext
+      > => {
+      return useMutation(getRelinkInviteMutationOptions(options));
+    }
+
+export const getGetInviteClaimUrl = (inviteId: string,) => {
+
+
+
+
+  return `/api/invites/${inviteId}/claim`
+}
+
+/**
+ * @summary What the signed-in claimant needs to claim an invite (requires the invited email, verified)
+ */
+export const getInviteClaim = async (inviteId: string, options?: Parameters<typeof customFetch>[1]): Promise<InviteClaimInfo> => {
+
+  return customFetch<InviteClaimInfo>(getGetInviteClaimUrl(inviteId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInviteClaimQueryKey = (inviteId: string,) => {
+    return [
+    `/api/invites/${inviteId}/claim`
+    ] as const;
+    }
+
+
+export const getGetInviteClaimQueryOptions = <TData = Awaited<ReturnType<typeof getInviteClaim>>, TError = ErrorType<UnauthorizedResponse | ApiMessage>>(inviteId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInviteClaim>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInviteClaimQueryKey(inviteId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInviteClaim>>> = ({ signal }) => getInviteClaim(inviteId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: inviteId !== null && inviteId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInviteClaim>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInviteClaimQueryResult = NonNullable<Awaited<ReturnType<typeof getInviteClaim>>>
+export type GetInviteClaimQueryError = ErrorType<UnauthorizedResponse | ApiMessage>
+
+
+/**
+ * @summary What the signed-in claimant needs to claim an invite (requires the invited email, verified)
+ */
+
+export function useGetInviteClaim<TData = Awaited<ReturnType<typeof getInviteClaim>>, TError = ErrorType<UnauthorizedResponse | ApiMessage>>(
+ inviteId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInviteClaim>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInviteClaimQueryOptions(inviteId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getClaimInviteUrl = (inviteId: string,) => {
+
+
+
+
+  return `/api/invites/${inviteId}/claim`
+}
+
+/**
+ * @summary Claim an invite - stores the claimant's own wrapped copy and creates the invoice
+ */
+export const claimInvite = async (inviteId: string,
+    inviteClaimInput: InviteClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<InviteClaimResult> => {
+
+  return customFetch<InviteClaimResult>(getClaimInviteUrl(inviteId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(inviteClaimInput)
+  }
+);}
+
+
+
+
+
+export const getClaimInviteMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimInvite>>, TError,{inviteId: string;data: BodyType<InviteClaimInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof claimInvite>>, TError,{inviteId: string;data: BodyType<InviteClaimInput>}, TContext> => {
+
+const mutationKey = ['claimInvite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof claimInvite>>, {inviteId: string;data: BodyType<InviteClaimInput>}> = (props) => {
+          const {inviteId,data} = props ?? {};
+
+          return  claimInvite(inviteId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClaimInviteMutationResult = NonNullable<Awaited<ReturnType<typeof claimInvite>>>
+    export type ClaimInviteMutationBody = BodyType<InviteClaimInput>
+    export type ClaimInviteMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Claim an invite - stores the claimant's own wrapped copy and creates the invoice
+ */
+export const useClaimInvite = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof claimInvite>>, TError,{inviteId: string;data: BodyType<InviteClaimInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof claimInvite>>,
+        TError,
+        {inviteId: string;data: BodyType<InviteClaimInput>},
+        TContext
+      > => {
+      return useMutation(getClaimInviteMutationOptions(options));
+    }
 
 export const getGetDashboardSummaryUrl = () => {
 

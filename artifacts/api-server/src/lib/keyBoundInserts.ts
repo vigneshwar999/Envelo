@@ -15,12 +15,13 @@
 //   - rotation commits first -> the echo no longer matches and the insert is
 //     refused (the sender reloads and wraps for the current key).
 // Either way, no copy for a retired key ever lands.
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import {
   db,
   grantsTable,
   invoiceEventsTable,
   invoicesTable,
+  invitesTable,
   usersTable,
   wrappedKeysTable,
   type GrantRow,
@@ -31,6 +32,7 @@ import {
 export type SealedInvoiceInsertResult =
   | { ok: true; invoice: InvoiceRow }
   | { ok: false; reason: "no_user" }
+  | { ok: false; reason: "invite_unavailable" }
   | { ok: false; reason: "key_changed"; whose: "creator" | "client"; displayName: string };
 
 export interface SealedInvoiceInsertInput {
@@ -57,6 +59,12 @@ export interface SealedInvoiceInsertInput {
    */
   payeeAddress: string;
   paymentSalt: string;
+  /**
+   * Set when this insert is an invite being claimed. The invite row is locked
+   * in the same transaction and must still be open; it is then marked claimed
+   * and its claim copy deleted, so two claims can never both succeed.
+   */
+  claimInviteId?: string;
 }
 
 /**
@@ -101,6 +109,22 @@ export async function insertSealedInvoice(
       };
     }
 
+    if (input.claimInviteId) {
+      const [invite] = await tx
+        .select({ id: invitesTable.id })
+        .from(invitesTable)
+        .where(
+          and(
+            eq(invitesTable.id, input.claimInviteId),
+            isNull(invitesTable.claimedAt),
+            isNull(invitesTable.revokedAt),
+            gt(invitesTable.expiresAt, new Date()),
+          ),
+        )
+        .for("update");
+      if (!invite) return { ok: false as const, reason: "invite_unavailable" as const };
+    }
+
     const [invoice] = await tx
       .insert(invoicesTable)
       .values({
@@ -127,8 +151,16 @@ export async function insertSealedInvoice(
       invoiceId: invoice!.id,
       kind: "created",
       actorId: creator.id,
-      detail: `${creator.displayName} sealed invoice ${input.invoiceNumber} for ${client.displayName} - ${input.amountUsdc} USDC on ${input.networkName}. The contents stay encrypted; only the fingerprint and a hash of the payment terms go onchain.`,
+      detail: input.claimInviteId
+        ? `${creator.displayName} sealed invoice ${input.invoiceNumber} as an invite, and ${client.displayName} opened it with their own new key - ${input.amountUsdc} USDC on ${input.networkName}. The contents stay encrypted; only the fingerprint and a hash of the payment terms go onchain.`
+        : `${creator.displayName} sealed invoice ${input.invoiceNumber} for ${client.displayName} - ${input.amountUsdc} USDC on ${input.networkName}. The contents stay encrypted; only the fingerprint and a hash of the payment terms go onchain.`,
     });
+    if (input.claimInviteId) {
+      await tx
+        .update(invitesTable)
+        .set({ claimedAt: new Date(), claimedBy: client.id, invoiceId: invoice!.id, claimWrappedKey: null })
+        .where(eq(invitesTable.id, input.claimInviteId));
+    }
     return { ok: true as const, invoice: invoice! };
   });
 }

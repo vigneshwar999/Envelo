@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, count, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import { parseUnits } from "viem";
 import {
   db,
@@ -43,9 +43,6 @@ import {
   getLegacyContractAddress,
   isArcNetworkKey,
   isRpcConnected,
-  liveInvoiceCapBlocker,
-  mainnetDailyInvoiceCapPerUser,
-  mainnetHourlyInvoiceCapGlobal,
   mainnetSwitchedOn,
   networkByKey,
   networkForChainId,
@@ -57,12 +54,11 @@ import {
   recordInvoicePaid,
   registryFor,
   resolvePayeeAddress,
-  resolvePayeeForNetwork,
   ARC_TESTNET,
   FAUCET_URL,
   FEE_ESTIMATE_FALLBACK_WEI,
 } from "../chain/arc";
-import { assessAnchor } from "./chain";
+import { creationGate } from "../lib/creationGate";
 import { fmt2, toEvent, toInvoice } from "../lib/serializers";
 import { canSeeInvoice, findInvoice } from "../lib/access";
 import { notifyClientOfNewInvoice } from "../lib/invoicePush";
@@ -196,75 +192,12 @@ router.post("/invoices", async (req, res) => {
   // explicit on switch plus a payout wallet for the sender, because a live
   // payment goes straight to that wallet and no custodial fallback exists.
   const network = isArcNetworkKey(body.network) ? networkByKey(body.network) : ARC_TESTNET;
-  const anchor = await assessAnchor(creator.id, network);
-  if (anchor.blocker) {
-    res.status(409).json({ error: `${anchor.blocker} Nothing was saved.` });
+  const gate = await creationGate(creator.id, network);
+  if (!gate.ok) {
+    res.status(gate.status).json({ error: `${gate.message} Nothing was saved.` });
     return;
   }
-  // Live: Envelo's operator pays every anchor, so creation is rate limited
-  // before anything is sealed or signed (per sender per 24h, all senders per hour).
-  if (network.mode === "live") {
-    const now = Date.now();
-    const [[mine], [all]] = await Promise.all([
-      db
-        .select({ n: count() })
-        .from(invoicesTable)
-        .where(
-          and(
-            eq(invoicesTable.freelancerId, creator.id),
-            eq(invoicesTable.chainId, network.chainId),
-            gt(invoicesTable.createdAt, new Date(now - 24 * 60 * 60 * 1000)),
-          ),
-        ),
-      db
-        .select({ n: count() })
-        .from(invoicesTable)
-        .where(
-          and(
-            eq(invoicesTable.chainId, network.chainId),
-            gt(invoicesTable.createdAt, new Date(now - 60 * 60 * 1000)),
-          ),
-        ),
-    ]);
-    const capBlocker = liveInvoiceCapBlocker({
-      userLast24h: Number(mine?.n ?? 0),
-      allLastHour: Number(all?.n ?? 0),
-      userCap: mainnetDailyInvoiceCapPerUser(),
-      globalCap: mainnetHourlyInvoiceCapGlobal(),
-    });
-    if (capBlocker) {
-      res.status(429).json({ error: `${capBlocker} Nothing was saved.` });
-      return;
-    }
-  }
-  // Sandbox: the anchor transaction is paid by the SENDER's own wallet - no
-  // sponsorship. Block creation only on an affirmative "can't afford": both
-  // balance and fee were readable and the balance falls short. If the chain
-  // is unreachable, sealing still works (the anchor stays pending and is
-  // retried later) - blocking that path would gate offline sealing on RPC
-  // health, and the pending state is already honest in the UI.
-  if (
-    network.mode === "sandbox" &&
-    anchor.verdict !== null &&
-    !anchor.verdict.canAfford &&
-    anchor.feeWei !== null &&
-    anchor.balanceWei !== null
-  ) {
-    res.status(409).json({
-      error: `Sealing writes your invoice's fingerprint to ${network.name}, and that anchor transaction is paid from your wallet - about ${formatFeeUsdc(anchor.feeWei)} USDC in gas, but your wallet ${anchor.walletAddress} holds ${formatUsdc(anchor.balanceWei)} USDC. Get free test USDC at ${FAUCET_URL} (choose Arc Testnet), then seal again. Nothing was saved.`,
-    });
-    return;
-  }
-  // The payment terms the anchor commits to are fixed now, before any chain
-  // write: the payee wallet (linked payout wallet, else the sandbox wallet)
-  // and a fresh random salt.
-  const payee = await resolvePayeeForNetwork(creator.id, network);
-  if (!payee) {
-    res.status(409).json({
-      error: "Your payout wallet could not be resolved, so the invoice was not created. Nothing was saved.",
-    });
-    return;
-  }
+  const payee = gate.payee;
 
   // The two wraps were prepared in the creator's browser against keys read
   // earlier. Insert them bound to those exact keys, under row locks - if
@@ -288,7 +221,7 @@ router.post("/invoices", async (req, res) => {
     paymentSalt: newPaymentSalt(),
   });
   if (!result.ok) {
-    if (result.reason === "no_user") {
+    if (result.reason === "no_user" || result.reason === "invite_unavailable") {
       res.status(409).json({
         error: "One of the accounts on this invoice changed - reload the page and try again.",
       });

@@ -9,6 +9,7 @@ import {
 } from '@workspace/api-client-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EnvelopeKeyCard } from '@/components/keys/EnvelopeKeyCard';
+import { OpenInvitesCard } from '@/components/invoices/OpenInvitesCard';
 import { BackupReminderBanner } from '@/components/keys/BackupReminderBanner';
 import { ReshareNeededBanner } from '@/components/keys/ReshareNeededBanner';
 import { EditDisplayNameDialog } from '@/components/profile/EditDisplayNameDialog';
@@ -114,6 +115,8 @@ export function Dashboard() {
               )}
             </div>
           </section>
+
+          <OpenInvitesCard />
 
           {/* ── Activity ─────────────────────────────────────────── */}
           <section className="vault-card p-5 sm:p-7" data-testid="card-recent-activity" aria-labelledby="activity-heading">

@@ -8,6 +8,7 @@ import {
   grantsTable,
   invoiceEventsTable,
   invoicesTable,
+  invitesTable,
   pushTokensTable,
   reshareNotificationsTable,
   usersTable,
@@ -353,6 +354,7 @@ router.post("/admin/ghost-cleanup", async (req, res) => {
         invoiceEvents: 0,
         grants: 0,
         wrappedKeys: 0,
+        invites: 0,
         invoices: 0,
         walletTransfers: 0,
         pushTokens: 0,
@@ -372,6 +374,17 @@ router.post("/admin/ghost-cleanup", async (req, res) => {
         (await tx.delete(grantsTable).where(grantsWhere)).rowCount ?? 0;
       counts.wrappedKeys =
         (await tx.delete(wrappedKeysTable).where(wrappedWhere)).rowCount ?? 0;
+      // Invites reference users (sender, claimant) and invoices, so they go
+      // before both.
+      const invitesWhere =
+        invoiceIds.length > 0
+          ? or(
+              inArray(invitesTable.senderId, ghostIds),
+              inArray(invitesTable.claimedBy, ghostIds),
+              inArray(invitesTable.invoiceId, invoiceIds),
+            )
+          : or(inArray(invitesTable.senderId, ghostIds), inArray(invitesTable.claimedBy, ghostIds));
+      counts.invites = (await tx.delete(invitesTable).where(invitesWhere)).rowCount ?? 0;
       if (invoiceIds.length > 0) {
         counts.invoices =
           (

@@ -600,6 +600,13 @@ export async function sealInvoice(
   document: Omit<InvoiceDocument, "nonce"> & { nonce?: string },
   recipients: Array<{ userId: string; publicKeyJwk: string }>,
 ): Promise<SealedResult> {
+  return (await sealCore(document, recipients)).sealed;
+}
+
+async function sealCore(
+  document: Omit<InvoiceDocument, "nonce"> & { nonce?: string },
+  recipients: Array<{ userId: string; publicKeyJwk: string }>,
+): Promise<{ sealed: SealedResult; aesKey: CryptoKey }> {
   const doc: InvoiceDocument = { ...document, nonce: document.nonce ?? randomHex(16) };
   const plaintext = stableStringify(doc);
   const fingerprint = await sha256Hex(plaintext);
@@ -626,7 +633,126 @@ export async function sealInvoice(
     wrappedKeys.push({ userId: recipient.userId, wrappedKey: bufToB64(wrapped) });
   }
 
-  return { ciphertext: bufToB64(combined.buffer), fingerprint, wrappedKeys, document: doc };
+  return {
+    sealed: { ciphertext: bufToB64(combined.buffer), fingerprint, wrappedKeys, document: doc },
+    aesKey,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Invites: an invoice for someone with no account (so no public key) yet.
+//
+// The invoice is sealed as usual for the sender. The client's copy of the
+// AES key is wrapped with a one-time CLAIM KEY: 32 random bytes that only
+// ever live in the invite link's #fragment (never sent to a server). The
+// server stores the claim copy; once the client signs up with the invited
+// email, their browser unwraps it with the key from the link and wraps the
+// AES key for their own new public key.
+// ---------------------------------------------------------------------------
+
+function bytesToB64Url(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
+  const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+  const out = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** A claim key is 32 bytes, so exactly 43 base64url characters. */
+export function isClaimKeyShaped(value: string): boolean {
+  return /^[A-Za-z0-9_-]{43}$/.test(value);
+}
+
+async function importClaimKey(claimKey: string, usage: "wrapKey" | "unwrapKey"): Promise<CryptoKey> {
+  if (!isClaimKeyShaped(claimKey)) throw new Error("This invite link is incomplete. Open the full link again.");
+  return crypto.subtle.importKey("raw", b64UrlToBytes(claimKey), { name: "AES-GCM" }, false, [usage]);
+}
+
+async function wrapForNewClaimKey(aesKey: CryptoKey): Promise<{ claimKey: string; claimWrappedKey: string }> {
+  const raw = new Uint8Array(32);
+  crypto.getRandomValues(raw);
+  const claimKey = bytesToB64Url(raw);
+  const wrappingKey = await importClaimKey(claimKey, "wrapKey");
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const wrapped = await crypto.subtle.wrapKey("raw", aesKey, wrappingKey, { name: "AES-GCM", iv });
+  const combined = new Uint8Array(iv.length + wrapped.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(wrapped), iv.length);
+  return { claimKey, claimWrappedKey: bufToB64(combined.buffer) };
+}
+
+/** Seal for the sender plus a claim copy. The claim key goes in the link only. */
+export async function sealInvoiceForInvite(
+  document: Omit<InvoiceDocument, "nonce"> & { nonce?: string },
+  sender: { userId: string; publicKeyJwk: string },
+): Promise<SealedResult & { claimKey: string; claimWrappedKey: string }> {
+  const { sealed, aesKey } = await sealCore(document, [sender]);
+  return { ...sealed, ...(await wrapForNewClaimKey(aesKey)) };
+}
+
+/** Sender side: a fresh claim key for an existing invite (old links stop working). */
+export async function newClaimKeyForInvite(
+  senderWrappedKey: string,
+  senderUserId: string,
+): Promise<{ claimKey: string; claimWrappedKey: string }> {
+  const privKey = await importPrivateKey(senderUserId);
+  let aesKey: CryptoKey;
+  try {
+    aesKey = await crypto.subtle.unwrapKey(
+      "raw",
+      b64ToBuf(senderWrappedKey),
+      privKey,
+      { name: "RSA-OAEP" },
+      { name: "AES-GCM" },
+      true,
+      ["encrypt", "decrypt"],
+    );
+  } catch {
+    throw new Error(
+      "Your envelope key changed after you sent this invite, so a new link can't be made for it. Withdraw it and send the invoice again.",
+    );
+  }
+  return wrapForNewClaimKey(aesKey);
+}
+
+/**
+ * Client side: open the claim copy with the key from the link and wrap the
+ * invoice key for the client's own public key. A wrong or replaced link
+ * fails the AES-GCM check here, before anything is sent.
+ */
+export async function claimCopyForSelf(
+  claimWrappedKey: string,
+  claimKey: string,
+  ownPublicKeyJwk: string,
+): Promise<string> {
+  const unwrappingKey = await importClaimKey(claimKey, "unwrapKey");
+  const combined = new Uint8Array(b64ToBuf(claimWrappedKey));
+  let aesKey: CryptoKey;
+  try {
+    aesKey = await crypto.subtle.unwrapKey(
+      "raw",
+      combined.slice(12),
+      unwrappingKey,
+      { name: "AES-GCM", iv: combined.slice(0, 12) },
+      { name: "AES-GCM" },
+      true,
+      ["encrypt", "decrypt"],
+    );
+  } catch {
+    throw new Error(
+      "This invite link doesn't match the invoice any more. The sender may have made a new link - ask them for the latest one.",
+    );
+  }
+  const ownPub = await importPublicKey(ownPublicKeyJwk);
+  const wrapped = await crypto.subtle.wrapKey("raw", aesKey, ownPub, { name: "RSA-OAEP" });
+  return bufToB64(wrapped);
 }
 
 /**
