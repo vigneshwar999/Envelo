@@ -10,6 +10,8 @@ import ghostCleanupRouter from "./ghostCleanup";
 import anchorRecoveryRouter from "./anchorRecovery";
 import dbKeepAliveRouter from "./dbKeepAlive";
 import publicMetricsRouter from "./publicMetrics";
+import publicInvitesRouter from "./publicInvites";
+import invitesRouter from "./invites";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -27,10 +29,13 @@ router.use(anchorRecoveryRouter);
 router.use(dbKeepAliveRouter);
 // Signed-out Explore page numbers: aggregate, public data only.
 router.use(publicMetricsRouter);
+// Signed-out invite preview: sender name and a masked email only.
+router.use(publicInvitesRouter);
 router.use(requireAuth);
 router.use(usersRouter);
 router.use(invoicesRouter);
 router.use(grantsRouter);
+router.use(invitesRouter);
 router.use(chainRouter);
 router.use(dashboardRouter);
 

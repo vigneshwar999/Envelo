@@ -5,6 +5,7 @@ import {
   grantsTable,
   invoiceEventsTable,
   invoicesTable,
+  invitesTable,
   usersTable,
   wrappedKeysTable,
   type InvoiceRow,
@@ -78,6 +79,7 @@ afterAll(async () => {
     .from(invoicesTable)
     .where(eq(invoicesTable.freelancerId, KA));
   const ids = invoices.map((i) => i.id);
+  await db.delete(invitesTable).where(eq(invitesTable.senderId, KA));
   if (ids.length > 0) {
     await db.delete(invoiceEventsTable).where(inArray(invoiceEventsTable.invoiceId, ids));
     await db.delete(grantsTable).where(inArray(grantsTable.invoiceId, ids));
@@ -146,6 +148,77 @@ describe("insertSealedInvoice", () => {
     expect(events).toHaveLength(1);
     expect(events[0]!.detail).toContain("KBI Creator");
     expect(events[0]!.detail).toContain("KBI Client");
+  });
+});
+
+describe("insertSealedInvoice claiming an invite", () => {
+  async function newInvite(overrides: Partial<typeof invitesTable.$inferInsert> = {}) {
+    const [row] = await db
+      .insert(invitesTable)
+      .values({
+        senderId: KA,
+        email: "kbi-client@example.com",
+        invoiceNumber: `KBI-INV-${Date.now()}`,
+        amountUsdc: "1.00",
+        fingerprint: "cd".repeat(32),
+        ciphertext: "dGVzdA==",
+        chainId: 5042002,
+        senderWrappedKey: "WRAP_A",
+        senderPublicKeyJwk: KEY_A,
+        claimWrappedKey: "C".repeat(80),
+        expiresAt: new Date(Date.now() + 60_000),
+        ...overrides,
+      })
+      .returning();
+    return row!;
+  }
+
+  it("creates the invoice and closes the invite in one transaction", async () => {
+    const invite = await newInvite();
+    const result = await insertSealedInvoice(invoiceInput({ claimInviteId: invite.id }));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const [after] = await db.select().from(invitesTable).where(eq(invitesTable.id, invite.id));
+    expect(after!.claimedBy).toBe(KB);
+    expect(after!.invoiceId).toBe(result.invoice.id);
+    expect(after!.claimWrappedKey).toBeNull();
+  });
+
+  it("lets only one of two simultaneous claims through", async () => {
+    const invite = await newInvite();
+    const before = await invoiceCount();
+    const results = await Promise.all([
+      insertSealedInvoice(invoiceInput({ claimInviteId: invite.id })),
+      insertSealedInvoice(invoiceInput({ claimInviteId: invite.id })),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.find((r) => !r.ok)).toEqual({ ok: false, reason: "invite_unavailable" });
+    expect(await invoiceCount()).toBe(before + 1);
+  });
+
+  it("refuses expired and revoked invites and creates nothing", async () => {
+    const before = await invoiceCount();
+    const expired = await newInvite({ expiresAt: new Date(Date.now() - 1000) });
+    const revoked = await newInvite({ revokedAt: new Date(), claimWrappedKey: null });
+    expect(await insertSealedInvoice(invoiceInput({ claimInviteId: expired.id }))).toEqual({
+      ok: false,
+      reason: "invite_unavailable",
+    });
+    expect(await insertSealedInvoice(invoiceInput({ claimInviteId: revoked.id }))).toEqual({
+      ok: false,
+      reason: "invite_unavailable",
+    });
+    expect(await invoiceCount()).toBe(before);
+  });
+
+  it("refuses when the sender rotated their key after sending, leaving the invite open", async () => {
+    const invite = await newInvite({ senderPublicKeyJwk: STALE });
+    const result = await insertSealedInvoice(
+      invoiceInput({ claimInviteId: invite.id, creatorPublicKeyJwk: STALE }),
+    );
+    expect(result).toMatchObject({ ok: false, reason: "key_changed", whose: "creator" });
+    const [after] = await db.select().from(invitesTable).where(eq(invitesTable.id, invite.id));
+    expect(after!.claimedAt).toBeNull();
   });
 });
 

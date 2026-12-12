@@ -20,6 +20,8 @@ tags:
     description: Arc testnet status and anchoring
   - name: public
     description: Public, signed-out data
+  - name: invites
+    description: Invoices for people who have no account yet
   - name: dashboard
     description: Aggregated overview data for the signed-in user
 paths:
@@ -1022,6 +1024,241 @@ paths:
                 $ref: "#/components/schemas/AnchorPreview"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /public/invites/{inviteId}:
+    get:
+      operationId: getInvitePreview
+      tags: [invites]
+      summary: Signed-out preview of an invite - sender name and a masked email only
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The invite can still be claimed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitePreview"
+        "404":
+          description: Missing, expired, revoked or already claimed (one answer for all)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /invites:
+    get:
+      operationId: listMyInvites
+      tags: [invites]
+      summary: Invites the signed-in user has sent
+      responses:
+        "200":
+          description: Invites, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invite"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createInvite
+      tags: [invites]
+      summary: Seal an invoice for someone without an account (the invoice is created when they claim it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteInput"
+      responses:
+        "201":
+          description: Created invite
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Cannot create right now (key changed, payout wallet missing, ...)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "429":
+          description: Too many invites
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /invites/{inviteId}/revoke:
+    post:
+      operationId: revokeInvite
+      tags: [invites]
+      summary: Revoke an open invite (sender only). The claim copy is deleted.
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The revoked invite
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: Already claimed or revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /invites/{inviteId}/relink:
+    post:
+      operationId: relinkInvite
+      tags: [invites]
+      summary: Replace the claim copy with one for a new claim key (sender only). Old links stop working; expiry restarts.
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteRelinkInput"
+      responses:
+        "200":
+          description: The invite with its new expiry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: Already claimed or revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /invites/{inviteId}/claim:
+    get:
+      operationId: getInviteClaim
+      tags: [invites]
+      summary: What the signed-in claimant needs to claim an invite (requires the invited email, verified)
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Claim state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteClaimInfo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Signed in with a different (or unverified) email
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "404":
+          description: Missing, expired or revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+    post:
+      operationId: claimInvite
+      tags: [invites]
+      summary: Claim an invite - stores the claimant's own wrapped copy and creates the invoice
+      parameters:
+        - name: inviteId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteClaimInput"
+      responses:
+        "201":
+          description: The invoice now exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteClaimResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Signed in with a different (or unverified) email, or the sender
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "404":
+          description: Missing, expired or revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: Cannot create the invoice right now (a key changed, already claimed, ...)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "429":
+          description: Sender's live invoice limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -1507,6 +1744,103 @@ components:
           type: string
           enum: [owner, client, grant]
         grantExpiresAt: { type: ["string", "null"] }
+    InviteInput:
+      type: object
+      required:
+        [email, invoiceNumber, amountUsdc, fingerprint, ciphertext, senderWrappedKey, senderPublicKeyJwk, claimWrappedKey]
+      properties:
+        email:
+          type: string
+          description: The client's email. Only someone holding it as a verified email can claim.
+        invoiceNumber: { type: string }
+        amountUsdc:
+          type: string
+          description: Decimal amount as a string, e.g. "125.50"
+        dueDate: { type: ["string", "null"] }
+        fingerprint:
+          type: string
+          description: SHA-256 hex of the canonical plaintext document, computed in the browser
+        ciphertext:
+          type: string
+          description: Base64 AES-GCM sealed envelope, encrypted in the browser
+        senderWrappedKey:
+          type: string
+          description: The sender's own RSA-OAEP wrapped copy of the AES key
+        senderPublicKeyJwk:
+          type: string
+          description: Echo of the exact registered key the sender's copy was wrapped for
+        claimWrappedKey:
+          type: string
+          description: >-
+            The AES key wrapped with a one-time claim key (base64 iv + AES-GCM).
+            The claim key itself only ever lives in the invite link's #fragment.
+        network:
+          type: string
+          enum: [testnet, mainnet]
+    InviteRelinkInput:
+      type: object
+      required: [claimWrappedKey]
+      properties:
+        claimWrappedKey: { type: string }
+    Invite:
+      type: object
+      required: [id, email, invoiceNumber, amountUsdc, network, status, expiresAt, createdAt, senderWrappedKey]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        invoiceNumber: { type: string }
+        amountUsdc: { type: string }
+        dueDate: { type: ["string", "null"] }
+        network:
+          type: string
+          enum: [testnet, mainnet]
+        status:
+          type: string
+          enum: [open, claimed, revoked, expired]
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        claimedAt: { type: ["string", "null"], format: date-time }
+        invoiceId: { type: ["string", "null"] }
+        senderWrappedKey:
+          type: string
+          description: The sender's own wrapped copy, so their browser can make a new link
+    InvitePreview:
+      type: object
+      required: [senderName, emailHint]
+      properties:
+        senderName: { type: string }
+        emailHint:
+          type: string
+          description: The invited email with most of the local part hidden, e.g. "ma…@northwind.studio"
+    InviteClaimInfo:
+      type: object
+      required: [status, senderName]
+      properties:
+        status:
+          type: string
+          enum: [open, claimed]
+        senderName: { type: string }
+        invoiceId:
+          type: ["string", "null"]
+          description: Set when this user already claimed it
+        claimWrappedKey:
+          type: ["string", "null"]
+          description: Present while open; the claimant's browser unwraps it with the claim key from the link
+    InviteClaimInput:
+      type: object
+      required: [clientPublicKeyJwk, clientWrappedKey]
+      properties:
+        clientPublicKeyJwk:
+          type: string
+          description: Echo of the claimant's registered public key the copy was wrapped for
+        clientWrappedKey:
+          type: string
+          description: The AES key wrapped for the claimant's own public key, in their browser
+    InviteClaimResult:
+      type: object
+      required: [invoiceId]
+      properties:
+        invoiceId: { type: string }
     GrantInput:
       type: object
       required: [granteeId, expiresAt, wrappedKey, granteePublicKeyJwk]

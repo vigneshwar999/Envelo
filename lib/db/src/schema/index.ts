@@ -7,3 +7,4 @@ export * from "./chain";
 export * from "./walletTransfers";
 export * from "./reshareNotifications";
 export * from "./pushTokens";
+export * from "./invites";

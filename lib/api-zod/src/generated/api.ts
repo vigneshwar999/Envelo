@@ -814,6 +814,153 @@ export const GetAnchorPreviewResponse = zod.object({
 
 
 /**
+ * @summary Signed-out preview of an invite - sender name and a masked email only
+ */
+export const GetInvitePreviewParams = zod.object({
+  "inviteId": zod.coerce.string()
+})
+
+export const GetInvitePreviewResponse = zod.object({
+  "senderName": zod.string(),
+  "emailHint": zod.string().describe('The invited email with most of the local part hidden, e.g. \"ma…@northwind.studio\"')
+})
+
+
+/**
+ * @summary Invites the signed-in user has sent
+ */
+export const ListMyInvitesResponseItem = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "invoiceNumber": zod.string(),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullish(),
+  "network": zod.enum(['testnet', 'mainnet']),
+  "status": zod.enum(['open', 'claimed', 'revoked', 'expired']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "claimedAt": zod.coerce.date().nullish(),
+  "invoiceId": zod.string().nullish(),
+  "senderWrappedKey": zod.string().describe('The sender\'s own wrapped copy, so their browser can make a new link')
+})
+export const ListMyInvitesResponse = zod.array(ListMyInvitesResponseItem)
+
+
+/**
+ * @summary Seal an invoice for someone without an account (the invoice is created when they claim it)
+ */
+export const CreateInviteBody = zod.object({
+  "email": zod.string().describe('The client\'s email. Only someone holding it as a verified email can claim.'),
+  "invoiceNumber": zod.string(),
+  "amountUsdc": zod.string().describe('Decimal amount as a string, e.g. \"125.50\"'),
+  "dueDate": zod.string().nullish(),
+  "fingerprint": zod.string().describe('SHA-256 hex of the canonical plaintext document, computed in the browser'),
+  "ciphertext": zod.string().describe('Base64 AES-GCM sealed envelope, encrypted in the browser'),
+  "senderWrappedKey": zod.string().describe('The sender\'s own RSA-OAEP wrapped copy of the AES key'),
+  "senderPublicKeyJwk": zod.string().describe('Echo of the exact registered key the sender\'s copy was wrapped for'),
+  "claimWrappedKey": zod.string().describe('The AES key wrapped with a one-time claim key (base64 iv + AES-GCM). The claim key itself only ever lives in the invite link\'s #fragment.'),
+  "network": zod.enum(['testnet', 'mainnet']).optional()
+})
+
+export const CreateInviteResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "invoiceNumber": zod.string(),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullish(),
+  "network": zod.enum(['testnet', 'mainnet']),
+  "status": zod.enum(['open', 'claimed', 'revoked', 'expired']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "claimedAt": zod.coerce.date().nullish(),
+  "invoiceId": zod.string().nullish(),
+  "senderWrappedKey": zod.string().describe('The sender\'s own wrapped copy, so their browser can make a new link')
+})
+
+
+/**
+ * @summary Revoke an open invite (sender only). The claim copy is deleted.
+ */
+export const RevokeInviteParams = zod.object({
+  "inviteId": zod.coerce.string()
+})
+
+export const RevokeInviteResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "invoiceNumber": zod.string(),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullish(),
+  "network": zod.enum(['testnet', 'mainnet']),
+  "status": zod.enum(['open', 'claimed', 'revoked', 'expired']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "claimedAt": zod.coerce.date().nullish(),
+  "invoiceId": zod.string().nullish(),
+  "senderWrappedKey": zod.string().describe('The sender\'s own wrapped copy, so their browser can make a new link')
+})
+
+
+/**
+ * @summary Replace the claim copy with one for a new claim key (sender only). Old links stop working; expiry restarts.
+ */
+export const RelinkInviteParams = zod.object({
+  "inviteId": zod.coerce.string()
+})
+
+export const RelinkInviteBody = zod.object({
+  "claimWrappedKey": zod.string()
+})
+
+export const RelinkInviteResponse = zod.object({
+  "id": zod.string(),
+  "email": zod.string(),
+  "invoiceNumber": zod.string(),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullish(),
+  "network": zod.enum(['testnet', 'mainnet']),
+  "status": zod.enum(['open', 'claimed', 'revoked', 'expired']),
+  "expiresAt": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "claimedAt": zod.coerce.date().nullish(),
+  "invoiceId": zod.string().nullish(),
+  "senderWrappedKey": zod.string().describe('The sender\'s own wrapped copy, so their browser can make a new link')
+})
+
+
+/**
+ * @summary What the signed-in claimant needs to claim an invite (requires the invited email, verified)
+ */
+export const GetInviteClaimParams = zod.object({
+  "inviteId": zod.coerce.string()
+})
+
+export const GetInviteClaimResponse = zod.object({
+  "status": zod.enum(['open', 'claimed']),
+  "senderName": zod.string(),
+  "invoiceId": zod.string().nullish().describe('Set when this user already claimed it'),
+  "claimWrappedKey": zod.string().nullish().describe('Present while open; the claimant\'s browser unwraps it with the claim key from the link')
+})
+
+
+/**
+ * @summary Claim an invite - stores the claimant's own wrapped copy and creates the invoice
+ */
+export const ClaimInviteParams = zod.object({
+  "inviteId": zod.coerce.string()
+})
+
+export const ClaimInviteBody = zod.object({
+  "clientPublicKeyJwk": zod.string().describe('Echo of the claimant\'s registered public key the copy was wrapped for'),
+  "clientWrappedKey": zod.string().describe('The AES key wrapped for the claimant\'s own public key, in their browser')
+})
+
+export const ClaimInviteResponse = zod.object({
+  "invoiceId": zod.string()
+})
+
+
+/**
  * @summary Aggregated counts, totals, and recent activity for the signed-in user
  */
 export const GetDashboardSummaryResponse = zod.object({
