@@ -339,7 +339,7 @@ export function NewInvoice() {
   }
 
   return (
-    <div className="relative z-10 mx-auto w-full max-w-[1060px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700 lg:space-y-4 lg:pb-0">
+    <div className="relative z-10 mx-auto w-full max-w-[1060px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700 lg:space-y-3 lg:pb-0">
       <VaultBackground />
       <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]">
         <ArrowLeft className="h-4 w-4" /> Back to dashboard
@@ -362,7 +362,7 @@ export function NewInvoice() {
               The invoice body is encrypted in your browser before it is saved.
             </p>
 
-            <div className="mt-8 space-y-6 lg:mt-6 lg:space-y-5">
+            <div className="mt-8 space-y-6 lg:mt-5 lg:space-y-4">
               {mainnetEnabled && (
                 <div
                   className={`space-y-2.5 ${showTestnet ? '' : 'lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2 lg:space-y-0'}`}
@@ -666,7 +666,7 @@ export function NewInvoice() {
                   </>
                 )}
               </button>
-              <p className="mt-3 text-center text-xs leading-relaxed text-[var(--v-muted)] lg:mt-2">
+              <p className="mt-3 text-center text-xs leading-relaxed text-[var(--v-muted)] lg:hidden">
                 Only ciphertext and the payment details reach the server.
               </p>
             </section>
