@@ -83,15 +83,17 @@ test("seal & send: form -> sealed envelope -> anchored fingerprint -> verified c
 
     // The client field is a lookup, not a directory dropdown. Prove its
     // honest answers before relying on it: an unknown email says so plainly
-    // (no fake "sent anyway"), a custodial wallet ADDRESS resolves to the
-    // same person an email would, and a resolved card can be cleared again.
+    // and offers an invite link instead (no fake "sent anyway"), a custodial
+    // wallet ADDRESS resolves to the same person an email would, and a
+    // resolved card can be cleared again.
     await page.goto("/invoices/new");
     await page.getByTestId("input-client-query").fill(`nobody-${Date.now()}@example.com`);
     await page.getByTestId("button-client-lookup").click();
-    await expect(page.getByTestId("text-client-lookup-note")).toContainText(
-      /No account with that email/,
+    await expect(page.getByTestId("text-client-invite-offer")).toContainText(
+      /No Envelo account for/,
       { timeout: 15_000 },
     );
+    await expect(page.getByTestId("button-client-invite")).toBeVisible();
     await page.getByTestId("input-client-query").fill(await custodialAddressOf(RECIPIENT_ID));
     await page.getByTestId("button-client-lookup").click();
     await expect(page.getByTestId("text-client-resolved")).toContainText(RECIPIENT_NAME, {
