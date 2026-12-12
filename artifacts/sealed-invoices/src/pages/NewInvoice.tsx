@@ -134,9 +134,7 @@ export function NewInvoice() {
               );
               return;
             }
-            setLookupNote(
-              'No Envelo account with that email yet. You can still send this invoice: Envelo makes a private link for you to send them, and they open it after signing up with this email.',
-            );
+            // Shown as one full-width row under the client field (see below), not as a note.
             setOfferInvite(q.toLowerCase());
             return;
           }
@@ -341,7 +339,7 @@ export function NewInvoice() {
   }
 
   return (
-    <div className="relative z-10 mx-auto w-full max-w-[1060px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="relative z-10 mx-auto w-full max-w-[1060px] space-y-6 pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700 lg:space-y-3 lg:pb-0">
       <VaultBackground />
       <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-[var(--v-muted)] transition-colors hover:text-[var(--v-ink)]">
         <ArrowLeft className="h-4 w-4" /> Back to dashboard
@@ -353,22 +351,26 @@ export function NewInvoice() {
           className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]"
         >
           {/* ── The form ─────────────────────────────────────────── */}
-          <section className="vault-card p-6 sm:p-9" aria-labelledby="new-invoice-heading">
-            <p className="vault-eyebrow">New invoice</p>
-            <h1 id="new-invoice-heading" className="mt-3 font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] sm:text-[34px]">
+          {/* Desktop (lg+) is tightened so the whole form and Seal fit one screen at 100% zoom; phones keep the roomier layout. */}
+          <section className="vault-card p-6 sm:p-9 lg:p-7" aria-labelledby="new-invoice-heading">
+            <p className="vault-eyebrow lg:hidden">New invoice</p>
+            <h1 id="new-invoice-heading" className="mt-3 font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] sm:text-[34px] lg:mt-0 lg:text-[28px]">
               New sealed invoice
               <span className="block vault-accent">for your client's eyes only.</span>
             </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--v-muted)]">
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--v-muted)] lg:hidden">
               The invoice body is encrypted in your browser before it is saved.
             </p>
 
-            <div className="mt-8 space-y-6">
+            <div className="mt-8 space-y-6 lg:mt-5 lg:space-y-4">
               {mainnetEnabled && (
-                <div className="space-y-2.5" data-testid="network-selector">
+                <div
+                  className={`space-y-2.5 ${showTestnet ? '' : 'lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2 lg:space-y-0'}`}
+                  data-testid="network-selector"
+                >
                   <p className={labelClass}>Network</p>
                   {!showTestnet && (
-                    <p className="vault-soft flex items-center gap-2 rounded-xl px-3.5 py-3 text-sm" data-testid="text-network-mainnet-only">
+                    <p className="vault-soft flex items-center gap-2 rounded-xl px-3.5 py-3 text-sm lg:py-2" data-testid="text-network-mainnet-only">
                       <Globe className="h-4 w-4 text-[var(--v-ok)]" /> Arc Mainnet · real USDC
                     </p>
                   )}
@@ -394,26 +396,14 @@ export function NewInvoice() {
                       </NetworkOption>
                     </div>
                   )}
-                  {liveSelected && (
-                    <p
-                      className={`text-xs leading-relaxed ${payoutMissing ? 'text-[var(--v-warn)]' : 'text-[var(--v-muted)]'}`}
-                      data-testid="text-network-live-note"
-                    >
-                      {payoutMissing ? (
-                        <>
-                          Mainnet invoices are paid straight to your own wallet, so{' '}
-                          <Link href="/wallet" className="underline">
-                            link a payout wallet
-                          </Link>{' '}
-                          before creating one.
-                        </>
-                      ) : (
-                        <>
-                          Payments land in your payout wallet{' '}
-                          <span className="font-plexmono">{me?.payoutAddress ? shortHash(me.payoutAddress) : ''}</span>. Envelo pays the small
-                          anchor fee on {liveChain?.name ?? 'Arc Mainnet'}.
-                        </>
-                      )}
+                  {/* Only the blocking case shows here; the payout wallet itself is named in the preview's step 3. */}
+                  {payoutMissing && (
+                    <p className="w-full text-xs leading-relaxed text-[var(--v-warn)]" data-testid="text-network-live-note">
+                      Mainnet invoices are paid straight to your own wallet, so{' '}
+                      <Link href="/wallet" className="underline">
+                        link a payout wallet
+                      </Link>{' '}
+                      before creating one.
                     </p>
                   )}
                 </div>
@@ -427,7 +417,7 @@ export function NewInvoice() {
                     <FormItem>
                       <FormLabel className={labelClass}>Invoice Number</FormLabel>
                       <FormControl>
-                        <Input {...field} className={`${fieldClass} font-plexmono`} />
+                        <Input {...field} className={`${fieldClass} font-plexmono lg:h-10`} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -442,7 +432,7 @@ export function NewInvoice() {
                       <FormLabel className={labelClass}>Client</FormLabel>
                       {inviteEmail ? (
                         <div
-                          className="flex h-11 items-center justify-between rounded-xl border border-[var(--v-line2)] bg-[var(--v-soft)] px-3.5"
+                          className="flex h-11 items-center justify-between rounded-xl border border-[var(--v-line2)] bg-[var(--v-soft)] px-3.5 lg:h-10"
                           data-testid="text-client-invite"
                         >
                           <span className="flex min-w-0 items-center gap-2 text-sm">
@@ -462,7 +452,7 @@ export function NewInvoice() {
                         </div>
                       ) : resolvedClient ? (
                         <div
-                          className="flex h-11 items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--v-ok)_40%,transparent)] bg-[color-mix(in_srgb,var(--v-ok)_8%,transparent)] px-3.5"
+                          className="flex h-11 items-center justify-between rounded-xl border border-[color-mix(in_srgb,var(--v-ok)_40%,transparent)] bg-[color-mix(in_srgb,var(--v-ok)_8%,transparent)] px-3.5 lg:h-10"
                           data-testid="text-client-resolved"
                         >
                           <span className="flex min-w-0 items-center gap-2 text-sm">
@@ -492,7 +482,7 @@ export function NewInvoice() {
                                 }
                               }}
                               placeholder="Email or 0x… address"
-                              className={fieldClass}
+                              className={`${fieldClass} lg:h-10`}
                               data-testid="input-client-query"
                             />
                           </FormControl>
@@ -502,7 +492,7 @@ export function NewInvoice() {
                             disabled={lookupMutation.isPending}
                             aria-label="Find client"
                             data-testid="button-client-lookup"
-                            className={`${ghostButton} h-11 w-11 !px-0`}
+                            className={`${ghostButton} h-11 w-11 !px-0 lg:h-10 lg:w-10`}
                           >
                             {lookupMutation.isPending ? (
                               <Loader2 className="h-4 w-4 animate-spin" />
@@ -520,21 +510,31 @@ export function NewInvoice() {
                           {lookupNote}
                         </p>
                       )}
-                      {offerInvite && !inviteEmail && (
-                        <button
-                          type="button"
-                          onClick={startInvite}
-                          className={`${ghostButton} h-9 text-xs`}
-                          data-testid="button-client-invite"
-                        >
-                          <Mail className="h-3.5 w-3.5" /> Invite {offerInvite}
-                        </button>
-                      )}
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
+
+              {offerInvite && !inviteEmail && (
+                <div
+                  className="vault-soft -mt-2 flex flex-col gap-3 rounded-xl px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between lg:-mt-3 lg:py-2"
+                  data-testid="text-client-invite-offer"
+                >
+                  <p className="text-xs leading-relaxed text-[var(--v-muted)]">
+                    No Envelo account for <span className="text-[var(--v-ink)]">{offerInvite}</span> yet. Send them a private link
+                    instead; they open it after signing up with this email.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={startInvite}
+                    className={`${ghostButton} h-9 shrink-0 text-xs lg:h-8`}
+                    data-testid="button-client-invite"
+                  >
+                    <Mail className="h-3.5 w-3.5" /> Invite
+                  </button>
+                </div>
+              )}
 
               <FormField
                 control={form.control}
@@ -543,7 +543,7 @@ export function NewInvoice() {
                   <FormItem>
                     <FormLabel className={labelClass}>Project / Title</FormLabel>
                     <FormControl>
-                      <Input {...field} className={fieldClass} />
+                      <Input {...field} className={`${fieldClass} lg:h-10`} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -558,7 +558,7 @@ export function NewInvoice() {
                     <FormItem>
                       <FormLabel className={labelClass}>Line Item Description</FormLabel>
                       <FormControl>
-                        <Input {...field} className={fieldClass} />
+                        <Input {...field} className={`${fieldClass} lg:h-10`} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -571,7 +571,7 @@ export function NewInvoice() {
                     <FormItem>
                       <FormLabel className={labelClass}>Amount (USDC)</FormLabel>
                       <FormControl>
-                        <Input {...field} inputMode="decimal" placeholder="0.00" className={`${fieldClass} text-right font-plexmono`} />
+                        <Input {...field} inputMode="decimal" placeholder="0.00" className={`${fieldClass} text-right font-plexmono lg:h-10`} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -586,7 +586,7 @@ export function NewInvoice() {
                   <FormItem>
                     <FormLabel className={labelClass}>Notes (Optional)</FormLabel>
                     <FormControl>
-                      <Textarea {...field} className={`${fieldClass} h-auto min-h-[96px] resize-none py-3`} />
+                      <Textarea {...field} rows={2} className={`${fieldClass} h-auto min-h-[96px] resize-none py-3 lg:min-h-[60px] lg:py-2`} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -597,13 +597,13 @@ export function NewInvoice() {
 
           {/* ── Live preview + send ──────────────────────────────── */}
           <aside className="space-y-6 lg:sticky lg:top-24">
-            <section className="vault-card vault-pay p-6 sm:p-7" aria-labelledby="preview-heading">
+            <section className="vault-card vault-pay p-6 sm:p-7 lg:p-6" aria-labelledby="preview-heading">
               <p id="preview-heading" className="vault-eyebrow">Preview · what {clientLabel} sees</p>
-              <p className="mt-4 font-serif text-[24px] font-semibold leading-[1.15]">
+              <p className="mt-4 font-serif text-[24px] font-semibold leading-[1.15] lg:mt-3">
                 {me?.displayName ?? 'You'}
                 <span className="block vault-accent">requests a payment.</span>
               </p>
-              <p className="mt-5 flex items-baseline gap-2">
+              <p className="mt-5 flex items-baseline gap-2 lg:mt-4">
                 <span className="vault-amount font-serif text-[44px] font-light leading-none tracking-[-0.03em]" data-testid="text-preview-amount">
                   {amountPreview}
                 </span>
@@ -618,7 +618,7 @@ export function NewInvoice() {
                 {liveSelected ? (liveChain?.name ?? 'Arc Mainnet') : 'Arc Testnet'}
               </p>
 
-              <ol className="mt-6 space-y-3 border-t border-[var(--v-line)] pt-5 text-sm">
+              <ol className="mt-6 space-y-3 border-t border-[var(--v-line)] pt-5 text-sm lg:mt-5 lg:space-y-2.5 lg:pt-4">
                 <Step n={1} title="Sealed in this browser">Only you and {clientLabel} can open the details.</Step>
                 {inviteEmail ? (
                   <Step n={2} title="Anchored on Arc when they open it">
@@ -628,7 +628,15 @@ export function NewInvoice() {
                 ) : (
                   <Step n={2} title="Anchored on Arc">A fingerprint goes onchain as proof. {liveSelected ? 'Envelo pays the anchor fee.' : 'You approve the Arc fee.'}</Step>
                 )}
-                <Step n={3} title="Paid wallet to wallet">{clientLabel === 'your client' ? 'Your client pays' : `${clientLabel} pays`} in USDC, straight to you.</Step>
+                <Step n={3} title="Paid wallet to wallet">
+                  {clientLabel === 'your client' ? 'Your client pays' : `${clientLabel} pays`} in USDC, straight to{' '}
+                  {liveSelected && me?.payoutAddress ? (
+                    <span className="font-plexmono">{shortHash(me.payoutAddress)}</span>
+                  ) : (
+                    'you'
+                  )}
+                  .
+                </Step>
               </ol>
 
               {sealError && (
@@ -645,7 +653,7 @@ export function NewInvoice() {
                 type="submit"
                 disabled={busy || !me || payoutMissing}
                 data-testid="button-seal-send"
-                className={`${ctaButton} mt-6 h-12 w-full text-[15px]`}
+                className={`${ctaButton} mt-6 h-12 w-full text-[15px] lg:mt-5`}
               >
                 {busy ? (
                   <>
@@ -658,8 +666,8 @@ export function NewInvoice() {
                   </>
                 )}
               </button>
-              <p className="mt-3 text-center text-xs leading-relaxed text-[var(--v-muted)]">
-                The server receives ciphertext plus the payment details it needs. You confirm before anything is anchored.
+              <p className="mt-3 text-center text-xs leading-relaxed text-[var(--v-muted)] lg:hidden">
+                Only ciphertext and the payment details reach the server.
               </p>
             </section>
           </aside>
