@@ -11,6 +11,7 @@ import {
   KeyRound,
   Lock,
   Play,
+  Shield,
   Wallet,
 } from "lucide-react";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -29,36 +30,6 @@ import {
   rememberExploreSignupIntent,
   trackEvent,
 } from "@/lib/analytics";
-
-const stackMarks = [
-  "ARC",
-  "CIRCLE",
-  "USDC",
-  "CLERK",
-  "REACT",
-  "VITE",
-  "DRIZZLE",
-  "PLAYWRIGHT",
-];
-
-function LogoMarquee() {
-  const row = [...stackMarks, ...stackMarks];
-  return (
-    <div className="marquee-mask overflow-hidden">
-      <div className="flex w-max items-center gap-16 animate-marquee-x">
-        {row.map((mark, i) => (
-          <span
-            key={`${mark}-${i}`}
-            className="select-none whitespace-nowrap font-plexmono text-sm tracking-[0.3em] text-[var(--v-faint)]"
-            aria-hidden={i >= stackMarks.length}
-          >
-            {mark}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const section = "relative z-10 px-4";
 const container = "mx-auto w-full max-w-[1120px]";
@@ -149,14 +120,20 @@ export default function Explore() {
           </ScrollReveal>
 
           <ScrollReveal delay={0.15} className="mt-16 w-full sm:mt-20">
-            <SampleInvoice />
+            <div className="mx-auto grid w-full max-w-[500px] gap-5 lg:max-w-none lg:grid-cols-2 lg:items-stretch">
+              <SampleInvoice />
+              <SampleShielded />
+            </div>
+            <p className="mt-5 text-center text-xs text-[var(--v-faint)]">
+              Both cards are samples. Shielded USDC is not live yet.
+            </p>
           </ScrollReveal>
         </div>
       </section>
 
-      {/* 2. STACK MARQUEE */}
+      {/* 2. HOW IT WORKS LINK */}
       <section className={`${section} pb-20`}>
-        <div className={`${container} space-y-8`}>
+        <div className={container}>
           <ScrollReveal className="flex flex-col items-center gap-4 text-center">
             <p className="vault-eyebrow">Live on Arc Mainnet</p>
             <Link
@@ -166,9 +143,6 @@ export default function Explore() {
               Read how it works
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
             </Link>
-          </ScrollReveal>
-          <ScrollReveal delay={0.1}>
-            <LogoMarquee />
           </ScrollReveal>
         </div>
       </section>
@@ -646,11 +620,11 @@ export default function Explore() {
 /** A sample of the real invoice screen, as decoration: nothing here is clickable. */
 function SampleInvoice() {
   return (
-    <div className="relative mx-auto w-full max-w-[500px]" aria-hidden="true">
-      <div className="vault-card p-6 sm:p-7">
+    <div className="relative h-full w-full" aria-hidden="true">
+      <div className="vault-card flex h-full flex-col p-6 sm:p-7">
         <div className="flex items-start justify-between gap-3">
-          <p className="vault-eyebrow text-[10px]">Sample · Invoice INV-0042</p>
-          <span className="vault-soft rounded-full px-2.5 py-0.5 text-[11px] text-[var(--v-ink2)]">Awaiting Payment</span>
+          <p className="vault-eyebrow text-[10px]">Sealed invoice · Live on Arc</p>
+          <span className="vault-soft shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] text-[var(--v-ink2)]">Awaiting Payment</span>
         </div>
         <p className="mt-4 font-serif text-[26px] font-semibold leading-[1.12]">
           Nila Studio
@@ -689,6 +663,7 @@ function SampleInvoice() {
           </span>
         </div>
 
+        <div className="flex-1" />
         <div className="mt-6 border-t border-[var(--v-line)] pt-6">
         <div className="flex items-center gap-3">
           <span className="vault-status-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -702,6 +677,67 @@ function SampleInvoice() {
         <span className="vault-cta mt-4 flex h-12 items-center justify-center rounded-full text-sm font-semibold">
           Review &amp; pay 1,500.00 USDC
         </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A preview of the planned Shielded USDC flow, as decoration: not live, nothing here is clickable. */
+function SampleShielded() {
+  return (
+    <div className="relative h-full w-full" aria-hidden="true">
+      <div className="vault-card flex h-full flex-col p-6 sm:p-7">
+        <div className="flex items-start justify-between gap-3">
+          <p className="vault-eyebrow text-[10px]">Shielded USDC · Coming soon</p>
+          <span className="vault-soft shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] text-[var(--v-ink2)]">Not live yet</span>
+        </div>
+        <p className="mt-4 font-serif text-[26px] font-semibold leading-[1.12]">
+          Pay from a
+          <span className="block vault-accent">shielded balance.</span>
+        </p>
+        <p className="mt-5 flex items-center gap-3">
+          <Lock className="h-7 w-7 text-[var(--v-faint)]" />
+          <span className="font-serif text-[40px] font-light leading-[52px] tracking-[-0.02em] text-[var(--v-faint)]">Not available</span>
+        </p>
+        <div className="vault-sealed mt-6 flex items-center gap-3 rounded-2xl p-3.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--v-line)] bg-[var(--v-card)] text-[var(--v-icon)]">
+            <EyeOff className="h-4 w-4" />
+          </span>
+          <span className="text-[13px] text-[var(--v-ink2)]">
+            Waiting on Arc confidential transfers
+            <span className="block text-xs text-[var(--v-muted)]">Arc has described them as a future capability. Balances are public today.</span>
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          {[
+            ["Shield", "planned"],
+            ["Pay", "planned"],
+            ["On Arc", "not yet"],
+          ].map(([t, s]) => (
+            <span key={t} className="vault-pending rounded-xl px-3 py-2.5">
+              <span className="flex items-center gap-1.5 text-xs font-medium">
+                <span className="vault-pending-dot h-1.5 w-1.5 rounded-full border border-[var(--v-muted)]" /> {t}
+              </span>
+              <span className="mt-0.5 block font-plexmono text-[10px] text-[var(--v-muted)]">{s}</span>
+            </span>
+          ))}
+        </div>
+
+        <div className="flex-1" />
+        <div className="mt-6 border-t border-[var(--v-line)] pt-6">
+          <div className="flex items-center gap-3">
+            <span className="vault-status-tile flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+              <Shield className="h-4.5 w-4.5 text-[var(--v-icon)]" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Shield USDC from your wallet</p>
+              <p className="text-xs text-[var(--v-muted)]">When Arc releases official support · moves no funds today</p>
+            </div>
+          </div>
+          <span className="vault-soft mt-4 flex h-12 items-center justify-center gap-2 rounded-full text-sm font-medium text-[var(--v-faint)]">
+            <Lock className="h-4 w-4" /> Shield USDC (Soon)
+          </span>
         </div>
       </div>
     </div>
