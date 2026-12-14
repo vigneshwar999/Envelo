@@ -19,18 +19,18 @@ test("private usdc page renders correctly, shows real balance, and keeps control
   // Check copy exists
   await expect(page.getByText(/Arc confidential transfers are not available yet/i)).toBeVisible();
 
-  // Read wallet to know what to expect
-  const wallet = await apiGetJson(page, "/api/users/me/wallet");
-  expect(wallet.status).toBe(200);
+  // The public balance is the linked payout wallet on Arc Mainnet, read from
+  // Arc's public RPC. Without a payout wallet the card asks you to link one.
+  const me = await apiGetJson(page, "/api/users/me");
+  expect(me.status).toBe(200);
 
-  // Check real balance rendering
   const balanceText = page.getByTestId("text-public-balance");
   await expect(balanceText).toBeVisible({ timeout: 20_000 });
-  if (wallet.body.balanceUsdc != null) {
-    // The built-in wallet only ever holds sandbox money, and the label says so.
-    await expect(balanceText).toHaveText(`${wallet.body.balanceUsdc} test USDC`);
+  await expect(balanceText).not.toContainText("test USDC");
+  if (me.body.payoutAddress) {
+    await expect(balanceText).toHaveText(/(USDC|Unavailable right now)$/);
   } else {
-    await expect(balanceText).toHaveText("Unavailable");
+    await expect(balanceText).toContainText("No wallet linked");
   }
 
   // Check disabled controls
