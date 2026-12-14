@@ -1,5 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
-import { useGetMyWallet } from '@workspace/api-client-react';
+import { Link } from 'wouter';
+import { useMe } from '@/context/UserContext';
+import { formatUsdcWei, useMainnetBalance } from '@/lib/mainnetBalance';
+import { shortHash } from '@/lib/vaultFormat';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Shield, Lock, Eye, EyeOff, Info, ArrowRight } from 'lucide-react';
@@ -13,7 +16,11 @@ const soonButton =
   'vault-soft inline-flex h-12 w-full shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-full whitespace-nowrap px-6 text-sm font-medium text-[var(--v-faint)] sm:w-[270px]';
 
 export default function PrivateUsdc() {
-  const { data: wallet, isLoading } = useGetMyWallet();
+  // The public balance is your linked payout wallet on Arc Mainnet, read
+  // straight from Arc's public RPC (the same reading as the Wallet page).
+  const { me, isLoading: meLoading } = useMe();
+  const payout = me?.payoutAddress ?? null;
+  const balance = useMainnetBalance(payout);
   useThemedScreen();
 
   useEffect(() => {
@@ -55,21 +62,32 @@ export default function PrivateUsdc() {
         <BalanceCard
           icon={<Eye className="h-3.5 w-3.5" />}
           label="Public balance"
-          note="Visible to anyone on the ArcScan explorer."
+          note={
+            payout
+              ? `Your payout wallet ${shortHash(payout)} on Arc Mainnet. Visible to anyone on the Arc explorer.`
+              : 'Your payout wallet on Arc Mainnet. Visible to anyone on the Arc explorer.'
+          }
         >
-          {isLoading ? (
+          {meLoading || (payout && balance.isLoading) ? (
             <Skeleton className="h-10 w-40" />
+          ) : !payout ? (
+            <p className="flex flex-col gap-2" data-testid="text-public-balance">
+              <span className="font-serif text-[28px] font-light leading-none text-[var(--v-faint)]">No wallet linked</span>
+              <Link href="/wallet" className="text-sm text-[var(--v-ink2)] underline underline-offset-4" data-testid="link-public-balance-wallet">
+                Link your wallet to see its balance
+              </Link>
+            </p>
           ) : (
             <p className="flex items-baseline gap-2" data-testid="text-public-balance">
-              {wallet?.balanceUsdc != null ? (
+              {balance.data != null ? (
                 <>
                   <span className="vault-amount font-serif text-[40px] font-light leading-none tracking-[-0.02em]">
-                    {wallet.balanceUsdc}
+                    {formatUsdcWei(balance.data)}
                   </span>
-                  <span className="font-plexmono text-xs tracking-[0.12em] text-[var(--v-muted)]"> test USDC</span>
+                  <span className="font-plexmono text-xs tracking-[0.12em] text-[var(--v-muted)]"> USDC</span>
                 </>
               ) : (
-                <span className="font-serif text-[28px] font-light leading-none text-[var(--v-faint)]">Unavailable</span>
+                <span className="font-serif text-[28px] font-light leading-none text-[var(--v-faint)]">Unavailable right now</span>
               )}
             </p>
           )}
@@ -89,8 +107,8 @@ export default function PrivateUsdc() {
 
       <PlannedStep
         n={1}
-        title="Shield test USDC"
-        description="The planned flow will let you move public test USDC into a protected balance from your built-in testnet wallet on Arc Testnet after Arc releases official confidential-transfer support. Mainnet invoices on Arc Mainnet are paid from your own wallet. Privacy guarantees will follow Arc's published implementation."
+        title="Shield USDC"
+        description="The planned flow will let you move public USDC from your own wallet into a protected balance after Arc releases official confidential-transfer support. Privacy guarantees will follow Arc's published implementation."
       >
         <div className="relative min-w-0 flex-1">
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-plexmono text-[11px] tracking-[0.16em] text-[var(--v-faint)]">
