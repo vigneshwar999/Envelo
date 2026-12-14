@@ -54,7 +54,7 @@ export default function PrivateUsdc() {
       <div className="vault-soft flex items-start gap-3.5 rounded-2xl px-5 py-4">
         <Info className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[var(--v-icon)]" />
         <p className="text-sm leading-relaxed text-[var(--v-muted)]">
-          <strong className="font-semibold text-[var(--v-ink)]">Arc confidential transfers are not available yet.</strong> Current USDC balances and payments remain fully public onchain via the ArcScan explorer. The controls below are a visual preview of the planned shielding flow and do not move any funds.
+          <strong className="font-semibold text-[var(--v-ink)]">Arc confidential transfers are not available yet.</strong> Current USDC balances and payments remain fully public onchain on the Arc explorer. The controls below are a visual preview of the planned shielding flow and do not move any funds.
         </p>
       </div>
 
