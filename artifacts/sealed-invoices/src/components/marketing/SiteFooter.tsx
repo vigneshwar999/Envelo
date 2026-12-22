@@ -49,7 +49,12 @@ const footerGroups: Array<{ title: string; links: FooterLink[] }> = [
   {
     title: "Developers",
     links: [
-      { label: "Docs" },
+      {
+        label: "Docs",
+        href: "https://docs.envelo.in",
+        external: true,
+        testId: "link-footer-docs",
+      },
       { label: "Whitepaper" },
     ],
   },
