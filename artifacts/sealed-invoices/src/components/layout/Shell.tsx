@@ -131,13 +131,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               How it Works
             </Link>
-            <a
-              href="https://docs.envelo.in"
-              className={desktopNavLinkClass(false)}
-              data-testid="link-desktop-docs"
-            >
-              Docs
-            </a>
           </nav>
 
           <div className="ml-1 flex shrink-0 items-center gap-1.5">
@@ -210,15 +203,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     >
                       How it Works
                     </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a
-                      href="https://docs.envelo.in"
-                      className="w-full cursor-pointer focus:bg-white/5"
-                      data-testid="link-mobile-docs"
-                    >
-                      Docs
-                    </a>
                   </DropdownMenuItem>
                   {isLoaded && !isSignedIn && (
                     <>
