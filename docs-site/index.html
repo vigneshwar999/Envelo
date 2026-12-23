@@ -182,7 +182,7 @@ a.card:hover{border-color:var(--violet);text-decoration:none}
     <li><strong>Network:</strong> Arc Mainnet, chain 5042. The registry was deployed on 22 November 2026 and the first live payment was made on 24 November. A free sandbox runs on Arc Testnet.</li>
     <li><strong>Token:</strong> native USDC on Arc. Network fees on Arc are also paid in USDC.</li>
     <li><strong>Contract:</strong> <code>SealedInvoiceRegistry</code> v4, source verified on the Arc explorer. See <a href="#reference-deployments">Deployments</a>.</li>
-    <li><strong>Usage:</strong> 3 invoices anchored and 2 paid on Mainnet, 0.02 USDC in total. All are the founder's own test payments. Live figures at <a href="https://envelo.in/explore">envelo.in/explore</a>.</li>
+    <li><strong>Usage:</strong> see the live figures at <a href="https://envelo.in/explore">envelo.in/explore</a>. As of 23 December 2026, every payment so far was the founder's own test.</li>
     <li><strong>Source:</strong> <a href="https://github.com/vigneshwar999/Envelo">github.com/vigneshwar999/Envelo</a>.</li>
   </ul>
   <div class="note warn"><p>Envelo is in early access. The contract and the browser encryption have not had an external security audit.</p></div>
@@ -660,7 +660,7 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
   <h2 id="request">Request</h2>
 <pre><code>GET https://envelo.in/api/public/metrics</code></pre>
 
-  <h2 id="response">Response</h2>
+  <h2 id="response">Example response</h2>
 <pre><code>{
   "network": {
     "name": "Arc Mainnet",
@@ -738,7 +738,7 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
   <table>
     <tr><th>Item</th><th>Status</th></tr>
     <tr><td>Arc Mainnet</td><td><span class="pill live">Live</span> since November 2026</td></tr>
-    <tr><td>Usage</td><td>3 anchored, 2 paid, 0.02 USDC. All founder test payments. No outside users yet.</td></tr>
+    <tr><td>Usage</td><td>Live figures at <a href="https://envelo.in/explore">envelo.in/explore</a>. As of 23 December 2026, every payment so far was the founder's own test, with none from an outside client yet.</td></tr>
     <tr><td>Client invites</td><td><span class="pill live">Live</span></td></tr>
     <tr><td>Pay from Base</td><td><span class="pill part">Live, no real run yet</span></td></tr>
     <tr><td>Contract verification</td><td><span class="pill live">Verified</span> on explorer.arc.io</td></tr>
@@ -793,7 +793,7 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
 </article>
 
 <nav class="pager" id="pager"></nav>
-<div class="upd">Last updated 22 December 2026</div>
+<div class="upd">Last updated 23 December 2026</div>
 </main>
 
 <aside class="toc" id="toc"></aside>
