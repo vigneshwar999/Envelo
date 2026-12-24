@@ -653,9 +653,9 @@ export function InvoiceDetail() {
                 >
                   <div className="flex items-start gap-3">
                     {verificationResult.matchesRecord ? (
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 text-[var(--v-ok)]" />
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--v-ok)]" />
                     ) : (
-                      <ShieldAlert className="mt-0.5 h-5 w-5 text-destructive" />
+                      <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
                     )}
                     <div>
                       <p className="font-medium">{verificationResult.summary}</p>
