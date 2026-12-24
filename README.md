@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://envelo.in"><img src="docs/images/cover.png" alt="Envelo. Private paperwork, public proof. A sealed invoice for 1,500 USDC, anchored on Arc and awaiting payment." width="100%"></a>
+  <a href="https://envelo.in"><img src="docs/images/cover.png" alt="Envelo. Private paperwork, public proof. A sample sealed invoice for 1,500 USDC, anchored on Arc and awaiting payment." width="100%"></a>
 </p>
 
 <p align="center">
@@ -33,9 +33,10 @@ Envelo runs on two networks from one codebase, and every invoice is pinned to on
 | Step | What happens | Where |
 | --- | --- | --- |
 | 1. Seal | Invoice details are encrypted with AES-256-GCM before leaving the device | Browser |
-| 2. Anchor | A SHA-256 fingerprint of the invoice (with a random nonce) is committed on-chain | Arc |
-| 3. Settle | The client pays in USDC; the registry checks payee and amount, then forwards it | Arc |
-| 4. Verify | Anyone can check integrity against the anchor — without seeing the contents | Public |
+| 2. Store | The server keeps the sealed invoice. It has no key to open it | Envelo |
+| 3. Anchor | A SHA-256 fingerprint of the invoice (with a random nonce) is committed on-chain | Arc |
+| 4. Settle | The client pays in USDC; the registry checks payee and amount, then forwards it | Arc |
+| 5. Verify | Anyone can check integrity against the anchor — without seeing the contents | Public |
 
 ### Trust boundary
 
