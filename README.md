@@ -13,17 +13,6 @@
 
 Envelo is a privacy-first invoicing platform built on Circle's Arc. Invoice details are sealed (encrypted) in the sender's browser before they ever leave the device, a tamper-evident fingerprint of every invoice is anchored on-chain, and payments settle in USDC. Only the parties to an invoice can open the envelope — everyone else can still verify the proof.
 
-Envelo runs on two networks from one codebase, and every invoice is pinned to one of them:
-
-| | Sandbox | Live |
-| --- | --- | --- |
-| Network | Arc Testnet (5042002) | Arc Mainnet (5042) |
-| Money | free test USDC | real USDC, paid from the client's own wallet |
-| Anchor fee | paid by the sender | paid by Envelo's operator wallet |
-| Registry v4 | [`0xde05…e51d`](https://explorer.testnet.arc.io/address/0xde0565b22c4451e714c81f5a0ce5f83b6d11e51d) | [`0xa27c…e338`](https://explorer.arc.io/address/0xa27cc871eee4a86ed5c5cb3f11315bff4ca2e338) |
-
-> Live invoicing is off unless `ARC_MAINNET_ENABLED=true`, an operator key and a registry are configured. Envelo never holds payment funds: the registry forwards each payment to the sender's own wallet in the same transaction. See [docs/arc-mainnet.md](docs/arc-mainnet.md).
-
 ## How it works
 
 <p align="center">
@@ -38,7 +27,14 @@ Envelo runs on two networks from one codebase, and every invoice is pinned to on
 | 4. Settle | The client pays in USDC; the registry checks payee and amount, then forwards it | Arc |
 | 5. Verify | Anyone can check integrity against the anchor — without seeing the contents | Public |
 
-### Trust boundary
+## Open it, then check it
+
+<p align="center">
+  <img src="docs/images/invoice.png" alt="An opened invoice with its line items next to the check that its fingerprint matches the copy anchored on Arc Mainnet." width="100%">
+</p>
+<p align="center"><sub>Envelo's own screens. The names, amounts and hashes here and in the cover are samples.</sub></p>
+
+## Trust boundary
 
 | Zone | Sees plaintext | Stores |
 | --- | --- | --- |
@@ -46,12 +42,18 @@ Envelo runs on two networks from one codebase, and every invoice is pinned to on
 | API server | Parties, amount, due date and status. Never line items, rates or notes | Ciphertext + routing metadata |
 | Arc | No | Fingerprints and USDC transfers only |
 
-### Open it, then check it
+## Networks
 
-<p align="center">
-  <img src="docs/images/invoice.png" alt="An opened invoice with its line items next to the check that its fingerprint matches the copy anchored on Arc Mainnet." width="100%">
-</p>
-<p align="center"><sub>Envelo's own screens. The names, amounts and hashes here and in the cover are samples.</sub></p>
+Envelo runs on two networks from one codebase, and every invoice is pinned to one of them:
+
+| | Sandbox | Live |
+| --- | --- | --- |
+| Network | Arc Testnet (5042002) | Arc Mainnet (5042) |
+| Money | free test USDC | real USDC, paid from the client's own wallet |
+| Anchor fee | paid by the sender | paid by Envelo's operator wallet |
+| Registry v4 | [`0xde05…e51d`](https://explorer.testnet.arc.io/address/0xde0565b22c4451e714c81f5a0ce5f83b6d11e51d) | [`0xa27c…e338`](https://explorer.arc.io/address/0xa27cc871eee4a86ed5c5cb3f11315bff4ca2e338) |
+
+> Live invoicing is off unless `ARC_MAINNET_ENABLED=true`, an operator key and a registry are configured. Envelo never holds payment funds: the registry forwards each payment to the sender's own wallet in the same transaction. See [docs/arc-mainnet.md](docs/arc-mainnet.md).
 
 ## Repository structure
 
