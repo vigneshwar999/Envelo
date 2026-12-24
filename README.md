@@ -1,8 +1,48 @@
+<p align="center">
+  <a href="https://envelo.in"><img src="docs/images/cover.png" alt="Envelo. Private paperwork, public proof. A sample sealed invoice for 1,500 USDC, anchored on Arc and awaiting payment." width="100%"></a>
+</p>
+
+<p align="center">
+  <a href="https://envelo.in"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://docs.envelo.in"><b>Docs</b></a> &nbsp;·&nbsp;
+  <a href="https://envelo.in/how-it-works"><b>How it works</b></a> &nbsp;·&nbsp;
+  <a href="https://x.com/enveloarc"><b>X</b></a>
+</p>
+
 # Envelo
 
-**Private paperwork. Public proof.**
-
 Envelo is a privacy-first invoicing platform built on Circle's Arc. Invoice details are sealed (encrypted) in the sender's browser before they ever leave the device, a tamper-evident fingerprint of every invoice is anchored on-chain, and payments settle in USDC. Only the parties to an invoice can open the envelope — everyone else can still verify the proof.
+
+## How it works
+
+<p align="center">
+  <img src="docs/images/how-it-works.png" alt="Your browser encrypts the line items, rates and notes and takes a fingerprint. Envelo's server holds the sealed invoice and sees the parties, amount, due date and status. Arc records the fingerprint and a hash of the payment terms. Your client opens the invoice with their own key, checks it against Arc, and pays USDC straight to your wallet." width="100%">
+</p>
+
+| Step | What happens | Where |
+| --- | --- | --- |
+| 1. Seal | Invoice details are encrypted with AES-256-GCM before leaving the device | Browser |
+| 2. Store | The server keeps the sealed invoice. It has no key to open it | Envelo |
+| 3. Anchor | A SHA-256 fingerprint of the invoice (with a random nonce) is committed on-chain | Arc |
+| 4. Settle | The client pays in USDC; the registry checks payee and amount, then forwards it | Arc |
+| 5. Verify | Anyone can check integrity against the anchor — without seeing the contents | Public |
+
+## Open it, then check it
+
+<p align="center">
+  <img src="docs/images/invoice.png" alt="An opened invoice with its line items next to the check that its fingerprint matches the copy anchored on Arc Mainnet." width="100%">
+</p>
+<p align="center"><sub>Envelo's own screens. The names, amounts and hashes here and in the cover are samples.</sub></p>
+
+## Trust boundary
+
+| Zone | Sees plaintext | Stores |
+| --- | --- | --- |
+| Your browser | Yes | Envelope keys (client-side) |
+| API server | Parties, amount, due date and status. Never line items, rates or notes | Ciphertext + routing metadata |
+| Arc | No | Fingerprints and USDC transfers only |
+
+## Networks
 
 Envelo runs on two networks from one codebase, and every invoice is pinned to one of them:
 
@@ -14,31 +54,6 @@ Envelo runs on two networks from one codebase, and every invoice is pinned to on
 | Registry v4 | [`0xde05…e51d`](https://explorer.testnet.arc.io/address/0xde0565b22c4451e714c81f5a0ce5f83b6d11e51d) | [`0xa27c…e338`](https://explorer.arc.io/address/0xa27cc871eee4a86ed5c5cb3f11315bff4ca2e338) |
 
 > Live invoicing is off unless `ARC_MAINNET_ENABLED=true`, an operator key and a registry are configured. Envelo never holds payment funds: the registry forwards each payment to the sender's own wallet in the same transaction. See [docs/arc-mainnet.md](docs/arc-mainnet.md).
-
----
-
-## Screenshots
-
-| Landing | How it works |
-| --- | --- |
-| ![Envelo landing page](docs/screenshots/landing.jpg) | ![How Envelo works](docs/screenshots/how-it-works.jpg) |
-
-## How it works
-
-| Step | What happens | Where |
-| --- | --- | --- |
-| 1. Seal | Invoice details are encrypted with AES-256-GCM before leaving the device | Browser |
-| 2. Anchor | A SHA-256 fingerprint of the invoice (with a random nonce) is committed on-chain | Arc |
-| 3. Settle | The client pays in USDC; the registry checks payee and amount, then forwards it | Arc |
-| 4. Verify | Anyone can check integrity against the anchor — without seeing the contents | Public |
-
-### Trust boundary
-
-| Zone | Sees plaintext | Stores |
-| --- | --- | --- |
-| Your browser | Yes | Envelope keys (client-side) |
-| API server | No | Ciphertext + routing metadata only |
-| Arc | No | Fingerprints and USDC transfers only |
 
 ## Repository structure
 
