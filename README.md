@@ -1,6 +1,15 @@
-# Envelo
+<p align="center">
+  <a href="https://envelo.in"><img src="docs/images/cover.png" alt="Envelo. Private paperwork, public proof. A sealed invoice for 1,500 USDC, anchored on Arc and awaiting payment." width="100%"></a>
+</p>
 
-**Private paperwork. Public proof.**
+<p align="center">
+  <a href="https://envelo.in"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://docs.envelo.in"><b>Docs</b></a> &nbsp;·&nbsp;
+  <a href="https://envelo.in/how-it-works"><b>How it works</b></a> &nbsp;·&nbsp;
+  <a href="https://x.com/enveloarc"><b>X</b></a>
+</p>
+
+# Envelo
 
 Envelo is a privacy-first invoicing platform built on Circle's Arc. Invoice details are sealed (encrypted) in the sender's browser before they ever leave the device, a tamper-evident fingerprint of every invoice is anchored on-chain, and payments settle in USDC. Only the parties to an invoice can open the envelope — everyone else can still verify the proof.
 
@@ -15,15 +24,11 @@ Envelo runs on two networks from one codebase, and every invoice is pinned to on
 
 > Live invoicing is off unless `ARC_MAINNET_ENABLED=true`, an operator key and a registry are configured. Envelo never holds payment funds: the registry forwards each payment to the sender's own wallet in the same transaction. See [docs/arc-mainnet.md](docs/arc-mainnet.md).
 
----
-
-## Screenshots
-
-| Landing | How it works |
-| --- | --- |
-| ![Envelo landing page](docs/screenshots/landing.jpg) | ![How Envelo works](docs/screenshots/how-it-works.jpg) |
-
 ## How it works
+
+<p align="center">
+  <img src="docs/images/how-it-works.png" alt="Your browser encrypts the line items, rates and notes and takes a fingerprint. Envelo's server holds the sealed invoice and sees the parties, amount, due date and status. Arc records the fingerprint and a hash of the payment terms. Your client opens the invoice with their own key, checks it against Arc, and pays USDC straight to your wallet." width="100%">
+</p>
 
 | Step | What happens | Where |
 | --- | --- | --- |
@@ -37,8 +42,15 @@ Envelo runs on two networks from one codebase, and every invoice is pinned to on
 | Zone | Sees plaintext | Stores |
 | --- | --- | --- |
 | Your browser | Yes | Envelope keys (client-side) |
-| API server | No | Ciphertext + routing metadata only |
+| API server | Parties, amount, due date and status. Never line items, rates or notes | Ciphertext + routing metadata |
 | Arc | No | Fingerprints and USDC transfers only |
+
+### Open it, then check it
+
+<p align="center">
+  <img src="docs/images/invoice.png" alt="An opened invoice with its line items next to the check that its fingerprint matches the copy anchored on Arc Mainnet." width="100%">
+</p>
+<p align="center"><sub>Envelo's own screens. The names, amounts and hashes here and in the cover are samples.</sub></p>
 
 ## Repository structure
 
