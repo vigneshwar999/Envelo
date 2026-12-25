@@ -52,6 +52,8 @@ test.describe("invoice-copy proof file (builder honesty rules)", () => {
     expect(file.anchor.txHash).toBeNull();
     expect(file.anchor.explorerTxUrl).toBeNull();
     expect(file.howToVerify).toMatch(/NOT yet been anchored/);
+    // Nothing to pay on the registry yet.
+    expect(file.payment).toBeNull();
     // A file with no anchor must not tell its holder to check the chain.
     expect(file.howToVerify).not.toMatch(/embedded in the Arc/);
     expect(file.howToVerify).not.toMatch(/anchor\.explorerTxUrl` to see it/);
