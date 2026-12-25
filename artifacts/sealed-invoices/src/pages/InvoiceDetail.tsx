@@ -7,9 +7,11 @@ import {
   useListUsers, useRewrapInvoiceKey, InvoiceEvent,
   getGetInvoiceQueryKey, getGetEnvelopeQueryKey, getListInvoiceEventsQueryKey,
   getListGrantsQueryKey, getListInvoicesQueryKey, getGetDashboardSummaryQueryKey,
-  getListUsersQueryKey, driveInvoiceAnchor,
+  getListUsersQueryKey, driveInvoiceAnchor, getPayPreview,
 } from '@workspace/api-client-react';
 import { openEnvelope, computeFingerprint, InvoiceDocument, rewrapKeyForUser, buildInvoiceCopyFile } from '@/lib/crypto';
+import { buildCopyPayment, ethCallVia, type CopyPaymentResult } from '@/lib/copyPayment';
+import { publicRpcUrlFor } from '@/lib/wallet';
 import { format } from 'date-fns';
 
 import { VaultBackground } from '@/components/vault/VaultBackground';
@@ -109,6 +111,12 @@ export function InvoiceDetail() {
   const [isOpening, setIsOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  // Why a saved copy went out without its payment. Inline, because it matters
+  // after the toast is gone.
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [isPreparingCopy, setIsPreparingCopy] = useState(false);
+  const copyCarriesPayment =
+    isClient && invoice?.status === 'awaiting_payment' && invoice.anchorStatus === 'anchored';
   
   const [verificationResult, setVerificationResult] = useState<any>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -170,10 +178,52 @@ export function InvoiceDetail() {
   // document - the server never sees plaintext. The file carries everything
   // needed to re-check it against the onchain anchor later, even if this
   // server is gone (see howToVerify inside the file).
-  const handleDownloadCopy = async () => {
-    if (!document || !invoice) return;
-    setExportError(null);
+  //
+  // The client's copy of an unpaid invoice also carries the finished payment.
+  // Its salt lives only on our server until the invoice is paid, so a copy
+  // without it could be checked but never paid if that server disappeared.
+  const prepareCopyPayment = async (): Promise<CopyPaymentResult> => {
+    if (!document || !invoice) return { ok: false, reason: 'The invoice is not open.' };
+    const rpcUrl = publicRpcUrlFor(invoice.chainId);
+    if (!rpcUrl || !invoice.explorerBaseUrl) {
+      return { ok: false, reason: 'This invoice is on a network the app cannot check.' };
+    }
+    let preview;
     try {
+      preview = await getPayPreview(id, { signal: AbortSignal.timeout(20_000) });
+    } catch {
+      return { ok: false, reason: 'Envelo could not prepare it just now. Try again in a moment.' };
+    }
+    if (!preview.transaction) {
+      return {
+        ok: false,
+        reason: preview.alreadyPaid
+          ? 'This invoice is already paid.'
+          : preview.unavailableReason ?? 'This invoice can only be paid in the app.',
+      };
+    }
+    return buildCopyPayment(
+      {
+        tx: preview.transaction,
+        invoiceId: id,
+        chainId: invoice.chainId,
+        networkName: invoice.networkName,
+        explorerBaseUrl: invoice.explorerBaseUrl,
+        payeeAddress: invoice.payeeAddress ?? null,
+        amountUsdc: document.amountUsdc,
+        fingerprint: await computeFingerprint(document),
+      },
+      ethCallVia(rpcUrl),
+    );
+  };
+
+  const handleDownloadCopy = async () => {
+    if (!document || !invoice || isPreparingCopy) return;
+    setExportError(null);
+    setCopyNotice(null);
+    setIsPreparingCopy(true);
+    try {
+      const prepared = copyCarriesPayment ? await prepareCopyPayment() : null;
       const file = await buildInvoiceCopyFile(document, {
         invoiceId: id,
         fingerprintOnRecord: invoice.fingerprint,
@@ -182,6 +232,7 @@ export function InvoiceDetail() {
         chainId: invoice.chainId,
         explorerBaseUrl: invoice.explorerBaseUrl,
         networkName: invoice.networkName,
+        payment: prepared?.ok ? prepared.payment : null,
       });
       const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -191,17 +242,22 @@ export function InvoiceDetail() {
       a.download = `invoice-${document.invoiceNumber.replace(/[^A-Za-z0-9._-]+/g, '_')}-copy.json`;
       a.click();
       URL.revokeObjectURL(url);
+      if (prepared && !prepared.ok) setCopyNotice(prepared.reason);
       // Honest per anchor state: only an anchored fingerprint can be checked
       // against the chain today.
       toast({
         title: 'Copy saved',
-        description: file.anchor.txHash
+        description: file.payment
+          ? 'It holds the invoice, its proof on Arc and the payment, so you can check it and pay it even if Envelo is offline.'
+          : file.anchor.txHash
           ? 'Keep the file anywhere. Its fingerprint stays checkable against the Arc anchor without this app.'
           : "Keep the file anywhere. Its fingerprint isn't anchored onchain yet - once anchoring completes, the copy can be checked against that transaction.",
       });
     } catch (err: any) {
       // Must-see failure: rendered inline (toasts auto-dismiss).
       setExportError(err?.message || 'Could not assemble the copy in this browser.');
+    } finally {
+      setIsPreparingCopy(false);
     }
   };
 
@@ -550,12 +606,16 @@ export function InvoiceDetail() {
                 <button
                   type="button"
                   onClick={handleDownloadCopy}
-                  disabled={downloadBlockedByChain}
+                  disabled={downloadBlockedByChain || isPreparingCopy}
                   className={ghostButton}
                   data-testid="button-download-copy"
                 >
                   <Download className="mr-1.5 h-4 w-4" />
-                  {downloadBlockedByChain ? 'Waiting for anchor details…' : 'Download a copy'}
+                  {downloadBlockedByChain
+                    ? 'Waiting for anchor details…'
+                    : isPreparingCopy
+                      ? 'Preparing your copy…'
+                      : 'Download a copy'}
                 </button>
               </div>
               <div className="p-6 sm:p-8">
@@ -563,6 +623,15 @@ export function InvoiceDetail() {
                   <div className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" data-testid="text-export-error">
                     {exportError}
                   </div>
+                )}
+                {copyNotice ? (
+                  <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-[var(--v-ink2)]" role="status" data-testid="text-copy-without-payment">
+                    Your copy was saved without the payment. {copyNotice}
+                  </div>
+                ) : copyCarriesPayment && (
+                  <p className="mb-6 text-[13px] leading-relaxed text-[var(--v-muted)]" data-testid="text-copy-carries-payment">
+                    The copy you download also holds this payment, so you can still pay if Envelo is offline.
+                  </p>
                 )}
                 <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
                   <div>

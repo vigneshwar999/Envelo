@@ -144,7 +144,7 @@ pnpm run build                                         # full workspace build
 - Payment bound to the invoice — the v4 registry only accepts the exact payee and amount committed at anchoring
 - Sandbox with test USDC deposits, withdrawals, and wallet management; live mode paid from the client's own wallet
 - Envelope key lifecycle — backup, restore, rotation, and lost-key reset
-- Keep-a-copy proof file that can be verified against Arc without Envelo
+- Keep-a-copy file that can be verified against Arc without Envelo; the client's copy of an unpaid invoice can also be paid without Envelo
 - Full e2e regression suite covering sealing, anchoring, settlement, and key flows
 
 ---

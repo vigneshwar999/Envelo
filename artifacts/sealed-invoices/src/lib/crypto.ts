@@ -53,6 +53,8 @@
  *   });
  */
 
+import type { CopyPayment } from './copyPayment';
+
 /** The private invoice document that lives inside the sealed envelope. */
 export interface InvoiceDocument {
   invoiceNumber: string;
@@ -805,7 +807,8 @@ export async function computeFingerprint(document: InvoiceDocument): Promise<str
 // become unreachable. "Download a copy" closes that gap: whoever can open
 // the envelope right now can save the decrypted document as a small JSON
 // file whose fingerprint anyone can recompute and compare with the anchor
-// transaction on Arc - no Envelo server involved.
+// transaction on Arc - no Envelo server involved. The client's copy of an
+// unpaid invoice also carries the finished payment (see ./copyPayment).
 
 /** A downloadable, independently verifiable copy of one opened invoice. */
 export interface InvoiceCopyFile {
@@ -831,6 +834,11 @@ export interface InvoiceCopyFile {
     explorerTxUrl: string | null;
   };
   howToVerify: string;
+  /**
+   * The finished payment, already checked against the registry on Arc. Only in
+   * the client's copy of an anchored, unpaid invoice; null for everyone else.
+   */
+  payment: CopyPayment | null;
 }
 
 /**
@@ -859,6 +867,8 @@ export async function buildInvoiceCopyFile(
     explorerBaseUrl?: string | null;
     /** Human name of the network the anchor lives on, e.g. "Arc Testnet". */
     networkName?: string | null;
+    /** From buildCopyPayment, which has already checked it against Arc. */
+    payment?: CopyPayment | null;
   },
 ): Promise<InvoiceCopyFile> {
   const fingerprint = await computeFingerprint(document);
@@ -881,6 +891,11 @@ export async function buildInvoiceCopyFile(
     );
   }
   const explorerTxUrl = anchored ? `${info.explorerBaseUrl}/tx/${txHash}` : null;
+  const payment = info.payment ?? null;
+  // The registry has nothing to pay until the invoice is anchored.
+  if (payment && !anchored) {
+    throw new Error("This invoice isn't anchored onchain yet, so a copy with its payment wasn't saved.");
+  }
 
   const verifyRule =
     "Serialize `document` per RFC 8785 (JSON Canonicalization Scheme): object keys sorted by " +
@@ -914,6 +929,7 @@ export async function buildInvoiceCopyFile(
       explorerTxUrl,
     },
     howToVerify: verifyRule + chainClaim,
+    payment,
   };
 }
 

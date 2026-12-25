@@ -193,6 +193,8 @@ test("seal & send: form -> sealed envelope -> anchored fingerprint -> verified c
     // The anchor pointers must lead to the REAL transaction.
     expect(copy.anchor.txHash).toBe(anchored.anchorTxHash);
     expect(copy.anchor.explorerTxUrl).toContain(anchored.anchorTxHash);
+    // This is the SENDER's copy; only the client's carries the payment.
+    expect(copy.payment).toBeNull();
 
     // Dashboard row agreement via in-app navigation (no full page load).
     await page.locator('a[href="/dashboard"]').first().click();

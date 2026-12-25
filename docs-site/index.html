@@ -319,6 +319,17 @@ a.card:hover{border-color:var(--violet);text-decoration:none}
   <p>Before your wallet opens, the page checks the transaction against the invoice on screen: it must be on the invoice's Arc network, go to Envelo's official registry, be a plain <code>payInvoice</code> call, and carry the payee and amount shown. If anything differs, nothing is sent. On Arc, the contract rejects any payment whose payee or amount doesn't match what was committed when the invoice was anchored.</p>
   <p>After you sign, Envelo doesn't trust a "paid" flag. It reads the transaction receipt and records the invoice as paid only when it finds the registry's <code>InvoicePaid</code> event for that invoice.</p>
   <div class="note warn"><p>Onchain payments can't be undone. The amount, your wallet and the freelancer's wallet are public on Arc once you pay.</p></div>
+
+  <h2 id="pay-without-envelo">Pay without Envelo</h2>
+  <p>The contract only accepts a payment that includes a random salt, and until the invoice is paid that salt is stored on Envelo's server. So you can still pay if Envelo is ever offline, select <strong>Download a copy</strong> after you open the invoice. As the client of an unpaid invoice, your copy also holds the finished payment.</p>
+  <ol class="steps">
+    <li>In the copy file, find <code>payment</code> and open its <code>contractUrl</code>, the contract's page on the Arc explorer.</li>
+    <li>Run <code>getAnchor</code> with the <code>invoiceKey</code>. If <code>paid</code> is true, stop. The invoice is already paid.</li>
+    <li>Connect your wallet on that page and open <code>payInvoice</code>. Copy in <code>invoiceKey</code>, <code>payee</code> and <code>salt</code> from the file.</li>
+    <li>Under "Send native USDC", enter <code>amountInSmallestUnits</code> from the file, then send it.</li>
+  </ol>
+  <p>Your browser checks the payment against the contract on Arc before it goes into the file. If that check fails, the copy is saved without it and the page tells you why. If you saved a copy before the invoice was anchored, or before this was added, download a new one.</p>
+  <p>Someone else with the file could only pay the invoice for you. The contract always sends the USDC to the payee fixed when the invoice was anchored.</p>
 </article>
 
 <!-- ============ PAY FROM BASE ============ -->
@@ -364,7 +375,7 @@ a.card:hover{border-color:var(--violet);text-decoration:none}
   <p>If anyone changed the invoice after it was anchored, even by one character, the fingerprints won't match.</p>
 
   <h2 id="without-envelo">Without Envelo</h2>
-  <p>Select <strong>Download a copy</strong> to keep a copy file. It holds the opened invoice, its fingerprint, and the network, chain ID and anchor transaction, so anyone can recompute the fingerprint and check it against Arc even if Envelo is offline.</p>
+  <p>Select <strong>Download a copy</strong> to keep a copy file. It holds the opened invoice, its fingerprint, and the network, chain ID and anchor transaction, so anyone can recompute the fingerprint and check it against Arc even if Envelo is offline. If you're the client and the invoice is unpaid, the copy also lets you <a href="#guides-pay">pay it without Envelo</a>.</p>
   <div class="note warn"><p>The copy file contains the invoice in readable form. Store it as carefully as any invoice.</p></div>
   <p>The public record can be read straight from the contract with <code>getAnchor(invoiceKey)</code>. See <a href="#reference-contract">Registry contract</a>.</p>
 </article>
@@ -779,6 +790,9 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
   <h2 id="what-if-i-lose-my-key">What if I lose my envelope key?</h2>
   <p>Restore it from your backup file. Without a backup, reset to a new key and ask the other party to re-share. Payments are not affected. See <a href="#guides-envelope-key">Back up your envelope key</a>.</p>
 
+  <h2 id="what-if-envelo-goes-offline">What if Envelo goes offline?</h2>
+  <p>USDC you were paid is already in your wallet. With a downloaded copy, anyone can check the invoice against Arc, and the client can still pay it. See <a href="#guides-pay">Pay an invoice</a>. An invoice you never downloaded can't be opened, because the sealed file is on Envelo's server. A key backup doesn't include your invoices.</p>
+
   <h2 id="what-does-it-cost">What does it cost?</h2>
   <p>Sending is free, and Envelo pays the anchor fee. Clients pay a network fee of about 0.0026 USDC. See <a href="#reference-fees-limits">Fees and limits</a>.</p>
 
@@ -793,7 +807,7 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
 </article>
 
 <nav class="pager" id="pager"></nav>
-<div class="upd">Last updated 23 December 2026</div>
+<div class="upd">Last updated 25 December 2026</div>
 </main>
 
 <aside class="toc" id="toc"></aside>
