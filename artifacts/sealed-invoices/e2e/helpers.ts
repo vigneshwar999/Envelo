@@ -325,6 +325,19 @@ export async function custodialAddressOf(userId: string): Promise<string> {
 }
 
 /**
+ * Unlink a persona's payout wallet straight in the database. The app itself
+ * asks for the old wallet's signature or a 48-hour wait, and the address the
+ * specs link has no key to sign with.
+ */
+export async function unlinkPayoutWallet(userId: string): Promise<void> {
+  await dbExecute(
+    "UPDATE payout_changes SET cancelled_at = now() WHERE user_id = $1 AND applied_at IS NULL AND cancelled_at IS NULL",
+    [userId],
+  );
+  await dbExecute("UPDATE users SET payout_address = NULL WHERE id = $1", [userId]);
+}
+
+/**
  * Flip a persona's is_test_persona flag. Flagged personas are hidden from
  * GET /api/users, so the REAL client/grant pickers cannot list them. A spec
  * whose persona must be pickable unflags it for exactly the picker steps

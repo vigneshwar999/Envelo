@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useSetPayoutAddress,
@@ -21,7 +22,6 @@ import { useThemedScreen } from '@/lib/theme';
 import { useToast } from '@/hooks/use-toast';
 import {
   Link2,
-  Unlink,
   PlugZap,
   ArrowRight,
   ExternalLink,
@@ -34,6 +34,7 @@ import {
   useTestnetVisibility,
 } from '@/lib/testnetVisibility';
 import { connectWallet, hasBrowserWallet } from '@/lib/wallet';
+import { PayoutChangeControls } from '@/components/wallet/PayoutChange';
 import { WalletSafetyNote } from '@/components/wallet/WalletSafetyNote';
 import { formatUsdcWei, useMainnetBalance } from '@/lib/mainnetBalance';
 
@@ -66,7 +67,7 @@ export default function WalletSettings() {
   const draftValid = ADDRESS_SHAPE.test(draft.trim());
   const hasExtension = hasBrowserWallet();
 
-  const save = (address: string | null) => {
+  const save = (address: string) => {
     setPayout.mutate(
       { data: { address } },
       {
@@ -82,14 +83,10 @@ export default function WalletSettings() {
           ]);
           setDraft('');
           toast({
-            title: address ? 'Wallet linked' : 'Back to the app-managed wallet',
-            description: address
-              ? showTestnet
-                ? 'Testnet payouts can now land in your own wallet. Mainnet payments also use it when mainnet invoicing is on.'
-                : 'Mainnet payments now land in this wallet.'
-              : showTestnet
-                ? 'Testnet payments will collect in your built-in wallet again. A linked wallet is required for mainnet invoices.'
-                : 'Link a wallet again before creating your next mainnet invoice.',
+            title: 'Wallet linked',
+            description: showTestnet
+              ? 'Testnet payouts can now land in your own wallet. Mainnet payments also use it when mainnet invoicing is on.'
+              : 'Mainnet payments now land in this wallet.',
           });
         },
       },
@@ -189,7 +186,7 @@ export default function WalletSettings() {
       >
         {linked ? (
           <>
-            <div className="vault-soft flex items-center justify-between gap-4 rounded-2xl px-4 py-3">
+            <div className="vault-soft rounded-2xl px-4 py-3.5">
               <div className="flex min-w-0 items-center gap-3">
                 <Link2 className="h-4.5 w-4.5 shrink-0 text-[var(--v-icon)]" />
                 <span
@@ -200,17 +197,8 @@ export default function WalletSettings() {
                   {shorten(linked)}
                 </span>
               </div>
-              <button
-                type="button"
-                className={`${ghostButton} gap-1.5`}
-                onClick={() => save(null)}
-                disabled={setPayout.isPending}
-                data-testid="button-unlink-payout"
-              >
-                <Unlink className="h-4 w-4" />
-                Unlink
-              </button>
             </div>
+            <PayoutChangeControls linked={linked} />
             <div className="vault-pay rounded-2xl px-5 py-4" data-testid="card-mainnet-balance">
               <p className="vault-eyebrow text-[10px]">Balance on Arc Mainnet</p>
               <p className="vault-amount mt-2 font-plexmono text-[26px] leading-none" data-testid="text-mainnet-balance">
@@ -226,7 +214,15 @@ export default function WalletSettings() {
             </div>
             <p className="text-sm leading-relaxed text-[var(--v-muted)]">
               Mainnet payments land here, straight from your client&apos;s wallet.
-              {showTestnet && ' Testnet payouts go here too.'} To use a different wallet, unlink first.
+              {showTestnet && ' Testnet payouts go here too.'} Invoices you already sent keep paying the
+              wallet they were made with.
+            </p>
+            <p className="text-sm leading-relaxed text-[var(--v-muted)]">
+              Paid outside invoices too?{' '}
+              <Link href="/check" className="font-medium text-[var(--v-ink)] underline underline-offset-4">
+                Make an Envelo Check page
+              </Link>{' '}
+              so people can compare your wallet before they send.
             </p>
           </>
         ) : (

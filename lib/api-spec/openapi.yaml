@@ -22,6 +22,8 @@ tags:
     description: Public, signed-out data
   - name: invites
     description: Invoices for people who have no account yet
+  - name: check
+    description: Payment pages people can check before they pay
   - name: dashboard
     description: Aggregated overview data for the signed-in user
 paths:
@@ -98,7 +100,7 @@ paths:
     put:
       operationId: setPayoutAddress
       tags: [users]
-      summary: Link or unlink a self-owned wallet address for receiving payouts
+      summary: Link a self-owned wallet for payouts when none is linked. Changing or unlinking a linked wallet goes through /users/me/payout-change.
       requestBody:
         required: true
         content:
@@ -126,6 +128,109 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: A wallet is already linked, so this has to go through a payout change request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /users/me/payout-change:
+    get:
+      operationId: getPayoutChange
+      tags: [users]
+      summary: The open request to change or unlink the payout wallet, if there is one
+      responses:
+        "200":
+          description: The open request, or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutChangeStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: requestPayoutChange
+      tags: [users]
+      summary: Ask to change or unlink the linked payout wallet. Replaces an earlier open request and restarts the wait.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutAddressInput"
+      responses:
+        "201":
+          description: The new open request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutChangeStatus"
+        "400":
+          description: Not a valid wallet address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Signed in, but not synced yet (no profile row)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: Nothing is linked, or this wallet is already the linked one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /users/me/payout-change/approve:
+    post:
+      operationId: approvePayoutChange
+      tags: [users]
+      summary: Apply the open request now, with a signature from the wallet being replaced
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutChangeApproval"
+      responses:
+        "200":
+          description: Applied - the updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: The signature is not from the wallet being replaced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: No open request matches
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /users/me/payout-change/cancel:
+    post:
+      operationId: cancelPayoutChange
+      tags: [users]
+      summary: Drop the open request and keep the linked wallet
+      responses:
+        "200":
+          description: Nothing is open any more
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PayoutChangeStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /users/me/display-name:
     put:
       operationId: setDisplayName
@@ -1047,6 +1152,169 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMessage"
+  /public/check/{pageId}:
+    get:
+      operationId: getPublicCheckPage
+      tags: [check]
+      summary: Every sealed version of a payment page. Only the key in the link can open them.
+      parameters:
+        - name: pageId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: All versions, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicCheckPage"
+        "404":
+          description: No such page, or it was taken down
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /check/page:
+    get:
+      operationId: getMyCheckPage
+      tags: [check]
+      summary: The signed-in user's own payment page, still sealed
+      responses:
+        "200":
+          description: The page, or null when there is none
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyCheckPageResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createCheckPage
+      tags: [check]
+      summary: Publish the first version of a payment page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckPageInput"
+      responses:
+        "201":
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyCheckPageResult"
+        "400":
+          description: The sealed page looks damaged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: A page exists already, or the envelope key changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+    delete:
+      operationId: deleteCheckPage
+      tags: [check]
+      summary: Take the page down for good. Its link stops working.
+      responses:
+        "200":
+          description: Gone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyCheckPageResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /check/page/versions:
+    post:
+      operationId: addCheckVersion
+      tags: [check]
+      summary: Add the next version to the page. Earlier versions are never changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckVersionInput"
+      responses:
+        "201":
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyCheckPageResult"
+        "400":
+          description: The sealed version looks damaged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: There is no page yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: Another version was published in the meantime
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "429":
+          description: Too many versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /check/page/key:
+    put:
+      operationId: setCheckPageKey
+      tags: [check]
+      summary: Store the owner's copy of the page key again, wrapped for their current envelope key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckPageKeyInput"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyCheckPageResult"
+        "400":
+          description: The wrapped key looks damaged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: There is no page yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: The envelope key changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
   /invites:
     get:
       operationId: listMyInvites
@@ -1367,7 +1635,124 @@ components:
       properties:
         address:
           type: ["string", "null"]
-          description: EVM address (0x...) to receive payouts, or null to switch back to the app-managed wallet
+          description: EVM address (0x...) to receive payouts, or null for none (back to the app-managed wallet)
+    PayoutChange:
+      type: object
+      required: [id, fromAddress, toAddress, createdAt, effectiveAt, message]
+      properties:
+        id: { type: string }
+        fromAddress:
+          type: string
+          description: The wallet linked now. It keeps receiving payouts until the change applies.
+        toAddress:
+          type: ["string", "null"]
+          description: The new wallet, or null to unlink
+        createdAt: { type: string }
+        effectiveAt:
+          type: string
+          description: When the change applies on its own if nobody cancels it
+        message:
+          type: string
+          description: The exact text the current wallet signs to apply the change at once
+    PayoutChangeStatus:
+      type: object
+      required: [pending]
+      properties:
+        pending:
+          oneOf:
+            - $ref: "#/components/schemas/PayoutChange"
+            - type: "null"
+    PayoutChangeApproval:
+      type: object
+      required: [id, signature]
+      properties:
+        id:
+          type: string
+          description: The request that was on screen when the wallet signed
+        signature: { type: string, maxLength: 200 }
+    PayeeHistory:
+      type: object
+      description: How this invoice's payout wallet compares with the last invoice this client paid to the same person on the same network.
+      required: [status, lastAddress, lastPaidAt, lastInvoiceNumber]
+      properties:
+        status:
+          type: string
+          enum: [first, same, changed]
+        lastAddress: { type: ["string", "null"] }
+        lastPaidAt: { type: ["string", "null"] }
+        lastInvoiceNumber: { type: ["string", "null"] }
+    SealedCheckVersion:
+      type: object
+      required: [number, hash, sealed, createdAt]
+      properties:
+        number: { type: number }
+        hash:
+          type: string
+          description: SHA-256 hex of the version's content
+        sealed:
+          type: string
+          description: Base64 iv + AES-GCM of the content and its signatures
+        createdAt:
+          type: string
+          description: When Envelo received this version
+    PublicCheckPage:
+      type: object
+      required: [id, versions]
+      properties:
+        id: { type: string }
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SealedCheckVersion"
+    MyCheckPage:
+      type: object
+      required: [id, ownerWrappedKey, versions]
+      properties:
+        id: { type: string }
+        ownerWrappedKey:
+          type: string
+          description: The page key wrapped for the owner's envelope key
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SealedCheckVersion"
+    MyCheckPageResult:
+      type: object
+      required: [page]
+      properties:
+        page:
+          oneOf:
+            - $ref: "#/components/schemas/MyCheckPage"
+            - type: "null"
+    CheckPageInput:
+      type: object
+      required: [id, ownerWrappedKey, ownerPublicKeyJwk, hash, sealed]
+      properties:
+        id: { type: string }
+        ownerWrappedKey: { type: string }
+        ownerPublicKeyJwk:
+          type: string
+          description: The registered key the page key was wrapped for
+        hash: { type: string }
+        sealed: { type: string }
+    CheckVersionInput:
+      type: object
+      required: [pageId, number, previousHash, hash, sealed]
+      properties:
+        pageId: { type: string }
+        number: { type: number }
+        previousHash:
+          type: string
+          description: Hash of the version this one follows
+        hash: { type: string }
+        sealed: { type: string }
+    CheckPageKeyInput:
+      type: object
+      required: [pageId, ownerWrappedKey, ownerPublicKeyJwk]
+      properties:
+        pageId: { type: string }
+        ownerWrappedKey: { type: string }
+        ownerPublicKeyJwk: { type: string }
     DisplayNameInput:
       type: object
       required: [displayName]
@@ -2049,6 +2434,7 @@ components:
           paymentMode,
           transaction,
           unavailableReason,
+          payeeHistory,
         ]
       properties:
         network:
@@ -2108,6 +2494,8 @@ components:
         paidToLinkedWallet:
           type: boolean
           description: True when payeeAddress is a wallet the payee linked themselves rather than their built-in custodial one.
+        payeeHistory:
+          $ref: "#/components/schemas/PayeeHistory"
         alreadyPaid: { type: boolean }
     ChainNetworkStatus:
       type: object

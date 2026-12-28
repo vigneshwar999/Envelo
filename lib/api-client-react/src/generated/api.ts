@@ -25,6 +25,9 @@ import type {
   ApiMessage,
   BalanceTransferResult,
   ChainStatus,
+  CheckPageInput,
+  CheckPageKeyInput,
+  CheckVersionInput,
   DashboardSummary,
   DirectoryUser,
   DisplayNameInput,
@@ -45,11 +48,15 @@ import type {
   InvoiceInput,
   LookupUserRequest,
   LookupUserResult,
+  MyCheckPageResult,
   MyWrappedKeys,
   PayPreview,
   PaymentSubmittedInput,
   PaymentSubmittedResult,
   PayoutAddressInput,
+  PayoutChangeApproval,
+  PayoutChangeStatus,
+  PublicCheckPage,
   PublicMetrics,
   PushTokenInput,
   PushTokenRegistration,
@@ -408,7 +415,7 @@ export const getSetPayoutAddressUrl = () => {
 }
 
 /**
- * @summary Link or unlink a self-owned wallet address for receiving payouts
+ * @summary Link a self-owned wallet for payouts when none is linked. Changing or unlinking a linked wallet goes through /users/me/payout-change.
  */
 export const setPayoutAddress = async (payoutAddressInput: PayoutAddressInput, options?: Parameters<typeof customFetch>[1]): Promise<User> => {
 
@@ -457,7 +464,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetPayoutAddressMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
 
     /**
- * @summary Link or unlink a self-owned wallet address for receiving payouts
+ * @summary Link a self-owned wallet for payouts when none is linked. Changing or unlinking a linked wallet goes through /users/me/payout-change.
  */
 export const useSetPayoutAddress = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPayoutAddress>>, TError,{data: BodyType<PayoutAddressInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -468,6 +475,296 @@ export const useSetPayoutAddress = <TError = ErrorType<ApiMessage | Unauthorized
         TContext
       > => {
       return useMutation(getSetPayoutAddressMutationOptions(options));
+    }
+
+export const getGetPayoutChangeUrl = () => {
+
+
+
+
+  return `/api/users/me/payout-change`
+}
+
+/**
+ * @summary The open request to change or unlink the payout wallet, if there is one
+ */
+export const getPayoutChange = async ( options?: Parameters<typeof customFetch>[1]): Promise<PayoutChangeStatus> => {
+
+  return customFetch<PayoutChangeStatus>(getGetPayoutChangeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPayoutChangeQueryKey = () => {
+    return [
+    `/api/users/me/payout-change`
+    ] as const;
+    }
+
+
+export const getGetPayoutChangeQueryOptions = <TData = Awaited<ReturnType<typeof getPayoutChange>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPayoutChange>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPayoutChangeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPayoutChange>>> = ({ signal }) => getPayoutChange({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPayoutChange>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPayoutChangeQueryResult = NonNullable<Awaited<ReturnType<typeof getPayoutChange>>>
+export type GetPayoutChangeQueryError = ErrorType<UnauthorizedResponse>
+
+
+/**
+ * @summary The open request to change or unlink the payout wallet, if there is one
+ */
+
+export function useGetPayoutChange<TData = Awaited<ReturnType<typeof getPayoutChange>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPayoutChange>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPayoutChangeQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestPayoutChangeUrl = () => {
+
+
+
+
+  return `/api/users/me/payout-change`
+}
+
+/**
+ * @summary Ask to change or unlink the linked payout wallet. Replaces an earlier open request and restarts the wait.
+ */
+export const requestPayoutChange = async (payoutAddressInput: PayoutAddressInput, options?: Parameters<typeof customFetch>[1]): Promise<PayoutChangeStatus> => {
+
+  return customFetch<PayoutChangeStatus>(getRequestPayoutChangeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(payoutAddressInput)
+  }
+);}
+
+
+
+
+
+export const getRequestPayoutChangeMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPayoutChange>>, TError,{data: BodyType<PayoutAddressInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestPayoutChange>>, TError,{data: BodyType<PayoutAddressInput>}, TContext> => {
+
+const mutationKey = ['requestPayoutChange'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestPayoutChange>>, {data: BodyType<PayoutAddressInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestPayoutChange(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestPayoutChangeMutationResult = NonNullable<Awaited<ReturnType<typeof requestPayoutChange>>>
+    export type RequestPayoutChangeMutationBody = BodyType<PayoutAddressInput>
+    export type RequestPayoutChangeMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Ask to change or unlink the linked payout wallet. Replaces an earlier open request and restarts the wait.
+ */
+export const useRequestPayoutChange = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestPayoutChange>>, TError,{data: BodyType<PayoutAddressInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestPayoutChange>>,
+        TError,
+        {data: BodyType<PayoutAddressInput>},
+        TContext
+      > => {
+      return useMutation(getRequestPayoutChangeMutationOptions(options));
+    }
+
+export const getApprovePayoutChangeUrl = () => {
+
+
+
+
+  return `/api/users/me/payout-change/approve`
+}
+
+/**
+ * @summary Apply the open request now, with a signature from the wallet being replaced
+ */
+export const approvePayoutChange = async (payoutChangeApproval: PayoutChangeApproval, options?: Parameters<typeof customFetch>[1]): Promise<User> => {
+
+  return customFetch<User>(getApprovePayoutChangeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(payoutChangeApproval)
+  }
+);}
+
+
+
+
+
+export const getApprovePayoutChangeMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePayoutChange>>, TError,{data: BodyType<PayoutChangeApproval>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approvePayoutChange>>, TError,{data: BodyType<PayoutChangeApproval>}, TContext> => {
+
+const mutationKey = ['approvePayoutChange'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approvePayoutChange>>, {data: BodyType<PayoutChangeApproval>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  approvePayoutChange(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApprovePayoutChangeMutationResult = NonNullable<Awaited<ReturnType<typeof approvePayoutChange>>>
+    export type ApprovePayoutChangeMutationBody = BodyType<PayoutChangeApproval>
+    export type ApprovePayoutChangeMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Apply the open request now, with a signature from the wallet being replaced
+ */
+export const useApprovePayoutChange = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approvePayoutChange>>, TError,{data: BodyType<PayoutChangeApproval>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approvePayoutChange>>,
+        TError,
+        {data: BodyType<PayoutChangeApproval>},
+        TContext
+      > => {
+      return useMutation(getApprovePayoutChangeMutationOptions(options));
+    }
+
+export const getCancelPayoutChangeUrl = () => {
+
+
+
+
+  return `/api/users/me/payout-change/cancel`
+}
+
+/**
+ * @summary Drop the open request and keep the linked wallet
+ */
+export const cancelPayoutChange = async ( options?: Parameters<typeof customFetch>[1]): Promise<PayoutChangeStatus> => {
+
+  return customFetch<PayoutChangeStatus>(getCancelPayoutChangeUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelPayoutChangeMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPayoutChange>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelPayoutChange>>, TError,void, TContext> => {
+
+const mutationKey = ['cancelPayoutChange'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelPayoutChange>>, void> = () => {
+
+
+          return  cancelPayoutChange(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelPayoutChangeMutationResult = NonNullable<Awaited<ReturnType<typeof cancelPayoutChange>>>
+
+    export type CancelPayoutChangeMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary Drop the open request and keep the linked wallet
+ */
+export const useCancelPayoutChange = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPayoutChange>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelPayoutChange>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCancelPayoutChangeMutationOptions(options));
     }
 
 export const getSetDisplayNameUrl = () => {
@@ -2625,6 +2922,444 @@ export function useGetInvitePreview<TData = Awaited<ReturnType<typeof getInviteP
 
 
 
+
+export const getGetPublicCheckPageUrl = (pageId: string,) => {
+
+
+
+
+  return `/api/public/check/${pageId}`
+}
+
+/**
+ * @summary Every sealed version of a payment page. Only the key in the link can open them.
+ */
+export const getPublicCheckPage = async (pageId: string, options?: Parameters<typeof customFetch>[1]): Promise<PublicCheckPage> => {
+
+  return customFetch<PublicCheckPage>(getGetPublicCheckPageUrl(pageId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicCheckPageQueryKey = (pageId: string,) => {
+    return [
+    `/api/public/check/${pageId}`
+    ] as const;
+    }
+
+
+export const getGetPublicCheckPageQueryOptions = <TData = Awaited<ReturnType<typeof getPublicCheckPage>>, TError = ErrorType<ApiMessage>>(pageId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicCheckPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicCheckPageQueryKey(pageId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicCheckPage>>> = ({ signal }) => getPublicCheckPage(pageId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: pageId !== null && pageId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicCheckPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicCheckPageQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicCheckPage>>>
+export type GetPublicCheckPageQueryError = ErrorType<ApiMessage>
+
+
+/**
+ * @summary Every sealed version of a payment page. Only the key in the link can open them.
+ */
+
+export function useGetPublicCheckPage<TData = Awaited<ReturnType<typeof getPublicCheckPage>>, TError = ErrorType<ApiMessage>>(
+ pageId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicCheckPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicCheckPageQueryOptions(pageId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyCheckPageUrl = () => {
+
+
+
+
+  return `/api/check/page`
+}
+
+/**
+ * @summary The signed-in user's own payment page, still sealed
+ */
+export const getMyCheckPage = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyCheckPageResult> => {
+
+  return customFetch<MyCheckPageResult>(getGetMyCheckPageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyCheckPageQueryKey = () => {
+    return [
+    `/api/check/page`
+    ] as const;
+    }
+
+
+export const getGetMyCheckPageQueryOptions = <TData = Awaited<ReturnType<typeof getMyCheckPage>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyCheckPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCheckPageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCheckPage>>> = ({ signal }) => getMyCheckPage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCheckPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMyCheckPageQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCheckPage>>>
+export type GetMyCheckPageQueryError = ErrorType<UnauthorizedResponse>
+
+
+/**
+ * @summary The signed-in user's own payment page, still sealed
+ */
+
+export function useGetMyCheckPage<TData = Awaited<ReturnType<typeof getMyCheckPage>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMyCheckPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMyCheckPageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateCheckPageUrl = () => {
+
+
+
+
+  return `/api/check/page`
+}
+
+/**
+ * @summary Publish the first version of a payment page
+ */
+export const createCheckPage = async (checkPageInput: CheckPageInput, options?: Parameters<typeof customFetch>[1]): Promise<MyCheckPageResult> => {
+
+  return customFetch<MyCheckPageResult>(getCreateCheckPageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(checkPageInput)
+  }
+);}
+
+
+
+
+
+export const getCreateCheckPageMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCheckPage>>, TError,{data: BodyType<CheckPageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCheckPage>>, TError,{data: BodyType<CheckPageInput>}, TContext> => {
+
+const mutationKey = ['createCheckPage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCheckPage>>, {data: BodyType<CheckPageInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCheckPage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCheckPageMutationResult = NonNullable<Awaited<ReturnType<typeof createCheckPage>>>
+    export type CreateCheckPageMutationBody = BodyType<CheckPageInput>
+    export type CreateCheckPageMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Publish the first version of a payment page
+ */
+export const useCreateCheckPage = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCheckPage>>, TError,{data: BodyType<CheckPageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCheckPage>>,
+        TError,
+        {data: BodyType<CheckPageInput>},
+        TContext
+      > => {
+      return useMutation(getCreateCheckPageMutationOptions(options));
+    }
+
+export const getDeleteCheckPageUrl = () => {
+
+
+
+
+  return `/api/check/page`
+}
+
+/**
+ * @summary Take the page down for good. Its link stops working.
+ */
+export const deleteCheckPage = async ( options?: Parameters<typeof customFetch>[1]): Promise<MyCheckPageResult> => {
+
+  return customFetch<MyCheckPageResult>(getDeleteCheckPageUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCheckPageMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCheckPage>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCheckPage>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteCheckPage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCheckPage>>, void> = () => {
+
+
+          return  deleteCheckPage(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCheckPageMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCheckPage>>>
+
+    export type DeleteCheckPageMutationError = ErrorType<UnauthorizedResponse>
+
+    /**
+ * @summary Take the page down for good. Its link stops working.
+ */
+export const useDeleteCheckPage = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCheckPage>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCheckPage>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteCheckPageMutationOptions(options));
+    }
+
+export const getAddCheckVersionUrl = () => {
+
+
+
+
+  return `/api/check/page/versions`
+}
+
+/**
+ * @summary Add the next version to the page. Earlier versions are never changed.
+ */
+export const addCheckVersion = async (checkVersionInput: CheckVersionInput, options?: Parameters<typeof customFetch>[1]): Promise<MyCheckPageResult> => {
+
+  return customFetch<MyCheckPageResult>(getAddCheckVersionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(checkVersionInput)
+  }
+);}
+
+
+
+
+
+export const getAddCheckVersionMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCheckVersion>>, TError,{data: BodyType<CheckVersionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addCheckVersion>>, TError,{data: BodyType<CheckVersionInput>}, TContext> => {
+
+const mutationKey = ['addCheckVersion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addCheckVersion>>, {data: BodyType<CheckVersionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addCheckVersion(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddCheckVersionMutationResult = NonNullable<Awaited<ReturnType<typeof addCheckVersion>>>
+    export type AddCheckVersionMutationBody = BodyType<CheckVersionInput>
+    export type AddCheckVersionMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Add the next version to the page. Earlier versions are never changed.
+ */
+export const useAddCheckVersion = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCheckVersion>>, TError,{data: BodyType<CheckVersionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addCheckVersion>>,
+        TError,
+        {data: BodyType<CheckVersionInput>},
+        TContext
+      > => {
+      return useMutation(getAddCheckVersionMutationOptions(options));
+    }
+
+export const getSetCheckPageKeyUrl = () => {
+
+
+
+
+  return `/api/check/page/key`
+}
+
+/**
+ * @summary Store the owner's copy of the page key again, wrapped for their current envelope key
+ */
+export const setCheckPageKey = async (checkPageKeyInput: CheckPageKeyInput, options?: Parameters<typeof customFetch>[1]): Promise<MyCheckPageResult> => {
+
+  return customFetch<MyCheckPageResult>(getSetCheckPageKeyUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(checkPageKeyInput)
+  }
+);}
+
+
+
+
+
+export const getSetCheckPageKeyMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCheckPageKey>>, TError,{data: BodyType<CheckPageKeyInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCheckPageKey>>, TError,{data: BodyType<CheckPageKeyInput>}, TContext> => {
+
+const mutationKey = ['setCheckPageKey'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCheckPageKey>>, {data: BodyType<CheckPageKeyInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCheckPageKey(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCheckPageKeyMutationResult = NonNullable<Awaited<ReturnType<typeof setCheckPageKey>>>
+    export type SetCheckPageKeyMutationBody = BodyType<CheckPageKeyInput>
+    export type SetCheckPageKeyMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Store the owner's copy of the page key again, wrapped for their current envelope key
+ */
+export const useSetCheckPageKey = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCheckPageKey>>, TError,{data: BodyType<CheckPageKeyInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setCheckPageKey>>,
+        TError,
+        {data: BodyType<CheckPageKeyInput>},
+        TContext
+      > => {
+      return useMutation(getSetCheckPageKeyMutationOptions(options));
+    }
 
 export const getListMyInvitesUrl = () => {
 

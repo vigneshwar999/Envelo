@@ -64,6 +64,7 @@ import { canSeeInvoice, findInvoice } from "../lib/access";
 import { notifyClientOfNewInvoice } from "../lib/invoicePush";
 import { insertSealedInvoice } from "../lib/keyBoundInserts";
 import { rewrapForCounterparty, wrappedKeyHolders } from "../lib/keyReset";
+import { payeeHistoryOf } from "../lib/payeeHistory";
 import { userIdOf } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -657,6 +658,7 @@ router.get("/invoices/:invoiceId/pay-preview", async (req, res) => {
       ? decideAffordability(payerBalance, totalWei)
       : null;
   const names = await namesById();
+  const payeeHistory = await payeeHistoryOf(invoice, payee?.address ?? null);
   const [payeeUser] = await db
     .select({ payoutAddress: usersTable.payoutAddress })
     .from(usersTable)
@@ -700,6 +702,7 @@ router.get("/invoices/:invoiceId/pay-preview", async (req, res) => {
       payeeAddress: payee?.address ?? null,
       payeeName: names.get(invoice.freelancerId) ?? null,
       paidToLinkedWallet,
+      payeeHistory,
       alreadyPaid,
     }),
   );

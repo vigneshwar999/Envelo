@@ -13,6 +13,7 @@ import { OpenInvitesCard } from '@/components/invoices/OpenInvitesCard';
 import { BackupReminderBanner } from '@/components/keys/BackupReminderBanner';
 import { ReshareNeededBanner } from '@/components/keys/ReshareNeededBanner';
 import { EditDisplayNameDialog } from '@/components/profile/EditDisplayNameDialog';
+import { PayoutChangeBanner } from '@/components/wallet/PayoutChange';
 import { VaultBackground } from '@/components/vault/VaultBackground';
 import { useThemedScreen } from '@/lib/theme';
 import { formatUsdc } from '@/lib/vaultFormat';
@@ -56,6 +57,8 @@ export function Dashboard() {
         </Link>
       </header>
 
+      {/* Money first: a waiting wallet change may be somebody else's doing. */}
+      <PayoutChangeBanner />
       {/* Someone else being locked out ranks above our own backup nudge. */}
       <ReshareNeededBanner />
       <BackupReminderBanner placement="dashboard" />

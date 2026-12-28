@@ -245,6 +245,60 @@ export async function sendContractCall(from: string, tx: { to: string; data: str
   return hash;
 }
 
+const asAccounts = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((a): a is string => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a)) : [];
+
+/**
+ * Sign plain text with one of these accounts, whichever the wallet offers.
+ * Free, sends nothing onchain. If none of them is connected, the wallet's own
+ * account picker opens once. Only two flows use this: changing a linked
+ * payout wallet, and publishing an Envelo Check page.
+ */
+export async function signTextWithOneOf(
+  allowed: string[],
+  text: string,
+): Promise<{ address: string; signature: string }> {
+  const provider = providerOrThrow();
+  const pick = (value: unknown) =>
+    asAccounts(value).find((a) => allowed.some((w) => w.toLowerCase() === a.toLowerCase()));
+  let account: string | undefined;
+  let signature: unknown;
+  try {
+    account = pick(await provider.request({ method: 'eth_requestAccounts' }));
+    if (!account) {
+      try {
+        await provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+        account = pick(await provider.request({ method: 'eth_accounts' }));
+      } catch (err) {
+        // Not every wallet has this picker. Without it, the message below
+        // names the account to switch to.
+        if (isUserRejection(err)) throw err;
+      }
+    }
+    if (account) {
+      const bytes = new TextEncoder().encode(text);
+      const hex = `0x${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+      signature = await provider.request({ method: 'personal_sign', params: [hex, account] });
+    }
+  } catch (err) {
+    if (isUserRejection(err)) {
+      throw new WalletError('rejected', 'You closed the wallet prompt, so nothing was signed.');
+    }
+    throw new WalletError('failed', errorMessage(err));
+  }
+  if (!account) {
+    const wanted = allowed.map((a) => `${a.slice(0, 6)}…${a.slice(-4)}`).join(' or ');
+    throw new WalletError('failed', `Choose the account ${wanted} in your wallet, then try again.`);
+  }
+  if (typeof signature !== 'string' || !/^0x[0-9a-fA-F]{130}$/.test(signature)) {
+    throw new WalletError(
+      'failed',
+      'This wallet signs in a way Envelo can\'t check yet. Smart wallets like Safe aren\'t supported here for now.',
+    );
+  }
+  return { address: account, signature };
+}
+
 /** The connected account without opening a prompt, or null. */
 export async function currentAccount(): Promise<string | null> {
   if (!hasBrowserWallet()) return null;

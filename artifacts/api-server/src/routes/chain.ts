@@ -27,6 +27,7 @@ import {
   NETWORK_NAME,
   type ArcNetwork,
 } from "../chain/arc";
+import { settlePayoutChange } from "../lib/payoutChange";
 import { userIdOf } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -160,6 +161,7 @@ router.get("/chain/status", async (req, res) => {
  * anchor-preview endpoint so the sheet and the server can never disagree.
  */
 export async function assessAnchor(userId: string, network: ArcNetwork) {
+  await settlePayoutChange(userId);
   const [user] = await db
     .select({ payoutAddress: usersTable.payoutAddress })
     .from(usersTable)

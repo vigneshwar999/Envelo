@@ -110,6 +110,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   Wallet
                 </Link>
                 <Link
+                  href="/check"
+                  className={desktopNavLinkClass(location === "/check")}
+                  data-testid="link-desktop-check"
+                >
+                  Check
+                </Link>
+                <Link
                   href="/private-usdc"
                   className={cn(
                     desktopNavLinkClass(location === "/private-usdc"),
@@ -179,6 +186,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
                           data-testid="link-mobile-wallet"
                         >
                           Wallet
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href="/check"
+                          className="w-full cursor-pointer focus:bg-white/5"
+                          data-testid="link-mobile-check"
+                        >
+                          Check
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuItem asChild>

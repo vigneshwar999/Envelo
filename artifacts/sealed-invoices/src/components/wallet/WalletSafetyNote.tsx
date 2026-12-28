@@ -38,8 +38,17 @@ export function WalletSafetyNote({ context }: { context: 'link' | 'pay' | 'bridg
         <li>
           {context === 'bridge'
             ? 'Never an unlimited approval, an approval to any other contract, a message to sign, or your seed phrase. If a prompt asks for any of that, reject it: it is not from Envelo.'
-            : 'Never to sign a message, approve or permit tokens, or reveal your seed phrase. If a prompt asks for any of that, reject it: it is not from Envelo. (Paying from Base is the one exception: one exact-amount approval to Circle\u2019s bridge.)'}
+            : context === 'pay'
+              ? 'Never to sign a message, approve or permit tokens, or reveal your seed phrase while you pay. If a prompt asks for any of that, reject it: it is not from Envelo. (Paying from Base is the one exception: one exact-amount approval to Circle\u2019s bridge.)'
+              : 'Never to approve or permit tokens, or reveal your seed phrase. If a prompt asks for that, reject it: it is not from Envelo.'}
         </li>
+        {context === 'link' && (
+          <li>
+            A free message to sign, in two places only: when you replace a linked payout wallet, and
+            when you publish an Envelo Check page. The message starts with &ldquo;Envelo&rdquo; and
+            says exactly what it does.
+          </li>
+        )}
         {context === 'link' && (
           <li>Tip: link a separate wallet just for receiving, not the wallet that holds your savings.</li>
         )}
