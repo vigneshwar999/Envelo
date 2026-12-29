@@ -245,8 +245,8 @@ export function PayoutChangeControls({ linked }: { linked: string }) {
         </div>
       )}
       <p className="text-xs leading-relaxed text-[var(--v-muted)]">
-        Changing or unlinking takes a free signature from this wallet, or a 48-hour wait. That way someone who gets into your
-        account can&apos;t redirect your money.
+        Changing or unlinking takes a free signature from this wallet, or a 48-hour wait. If someone else gets into
+        your account, that gives you time to cancel their change.
       </p>
       {problem && (
         <p className="text-sm text-destructive" role="alert" data-testid="text-payout-change-error">
