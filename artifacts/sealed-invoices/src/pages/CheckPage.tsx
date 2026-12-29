@@ -65,6 +65,8 @@ export default function CheckPage() {
                 You last opened it on {day(known.lastSeen)}. If you get a new link, check it with them on a channel you already
                 use before you pay.
               </>
+            ) : gone ? (
+              "The link may be incomplete, or its owner took it down."
             ) : (
               errorText(page.error, "Envelo couldn't be reached. Check your connection and reload.")
             )}

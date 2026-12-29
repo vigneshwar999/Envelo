@@ -165,6 +165,7 @@
   --v-ok: #34d399;
   --v-warn: #d9b26a;
   --v-pill: rgba(10, 10, 10, 0.9);
+  --v-header-shadow: 0 18px 50px -18px #000;
   --v-glow: radial-gradient(700px 420px at 50% 8%, rgba(201, 206, 212, 0.12), transparent 70%),
     radial-gradient(500px 300px at 88% 96%, rgba(120, 140, 170, 0.1), transparent 70%);
 }
@@ -220,6 +221,7 @@ html.light {
   --v-ok: #15936a;
   --v-warn: #93630f;
   --v-pill: #ffffff;
+  --v-header-shadow: 0 12px 32px -18px rgba(40, 32, 20, 0.35);
   --v-glow: radial-gradient(820px 460px at 50% -10%, #fffdf9, transparent 62%),
     radial-gradient(560px 380px at 94% 92%, color-mix(in srgb, var(--v-acc) 13%, transparent), transparent 70%),
     radial-gradient(520px 360px at 5% 96%, color-mix(in srgb, var(--v-acc) 8%, transparent), transparent 70%);
@@ -266,6 +268,44 @@ html.light {
   background: var(--v-pill);
   border: 1px solid var(--v-line);
 }
+/* The header's three floating pieces and the filled current page. */
+.header-piece {
+  pointer-events: auto;
+  height: 50px;
+  align-items: center;
+  border: 1px solid var(--v-line);
+  border-radius: 16px;
+  background: var(--v-pill);
+  box-shadow: var(--v-header-shadow);
+  backdrop-filter: blur(20px);
+}
+/* Once the page scrolls, it fades out behind the header instead of showing
+   through the gaps between the pieces. Browsers without scroll timelines
+   simply skip this. */
+@supports (animation-timeline: scroll()) {
+  .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 104px;
+    background: linear-gradient(hsl(var(--background)) 55%, transparent);
+    animation: header-fade linear both;
+    animation-timeline: scroll();
+    animation-range: 0 90px;
+  }
+  @keyframes header-fade {
+    from { opacity: 0; }
+  }
+}
+.header-highlight {
+  background: var(--v-cta);
+  color: var(--v-cta-ink);
+  transition: clip-path 220ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-highlight { transition: none; }
+}
 .vault-status-tile {
   border: 1px solid var(--v-line2);
   background: radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02));
@@ -281,7 +321,8 @@ html.light .vault-ghost {
 html.light .vault-pending-dot { border-color: var(--v-acc); }
 html.light .vault-pending { background: color-mix(in srgb, var(--v-acc) 4%, #fffdfa); }
 /* The silver E key turns graphite on cream so its edges and slots stay crisp. */
-html.light .vault-pill img { filter: brightness(0.42) contrast(1.3); }
+html.light .vault-pill img,
+html.light .header-piece img { filter: brightness(0.42) contrast(1.3); }
 
 /* Light-mode bridge for older shared pieces (header menu, dialogs, badges)
    that still use dark-only Tailwind colours. Unlayered, so it wins over
@@ -302,7 +343,6 @@ html.light .text-amber-300 { color: #7a4f06; }
 html.light .text-amber-200\/80 { color: rgba(122, 79, 6, 0.85); }
 html.light .text-emerald-300,
 html.light .text-emerald-400 { color: #0f7a55; }
-html.light .shadow-\[0_18px_50px_-12px_rgba\(0\,0\,0\,0\.9\)\] { box-shadow: 0 10px 30px -14px rgba(40, 32, 20, 0.3); }
 
 @layer base {
   * {
