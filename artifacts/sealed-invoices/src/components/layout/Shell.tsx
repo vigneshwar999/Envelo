@@ -70,7 +70,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="site-header pointer-events-none fixed inset-x-0 top-0 z-40 grid grid-cols-[1fr_auto] items-center gap-3 px-3 pt-3 sm:px-5 sm:pt-4 lg:grid-cols-[1fr_auto_1fr] xl:px-7">
         <Link
           href="/"
-          className="header-piece flex gap-2.5 justify-self-start pl-3.5 pr-[18px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="header-piece flex gap-2.5 justify-self-start pl-4 pr-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="link-home"
         >
           <img
@@ -183,14 +183,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="hidden items-center gap-1 sm:flex">
               <Link
                 href="/sign-in"
-                className="rounded-[11px] px-3 py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-full px-3 py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-testid="link-header-signin"
               >
                 Sign in
               </Link>
               <Link
                 href="/sign-up"
-                className="vault-cta flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[11px] px-4 shadow-none! text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="vault-cta flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full px-4 shadow-none! text-[13px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-testid="link-header-signup"
               >
                 Create account
