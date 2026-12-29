@@ -31,6 +31,7 @@ import {
   type InvoiceRow,
 } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { settlePayoutChange } from "../lib/payoutChange";
 import { fmt2 } from "../lib/serializers";
 import { REGISTRY_ABI } from "./registryArtifact";
 import {
@@ -944,6 +945,8 @@ export async function resolvePayeeForNetwork(
   payeeUserId: string,
   network: ArcNetwork,
 ): Promise<{ address: Address; linked: boolean } | null> {
+  // A wallet change that has waited its 48 hours counts from here on.
+  await settlePayoutChange(payeeUserId);
   const [payeeRow] = await db
     .select()
     .from(usersTable)

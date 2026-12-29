@@ -261,6 +261,7 @@ a.card:hover{border-color:var(--violet);text-decoration:none}
   <h2 id="why-it-is-required">Why it is required</h2>
   <p>The payee address is fixed when an invoice is created and is part of the payment commitment written to Arc. A live invoice without a payee could not be paid, so the new invoice form asks you to link a wallet before anything is sealed.</p>
   <div class="note warn"><p>Check the address carefully. Payments on Arc are final and can't be undone. Changing your payout wallet affects new invoices only.</p></div>
+  <p>To change or unlink a wallet you already linked, sign a free message with that wallet and it applies at once. Without the signature it waits 48 hours, and you can cancel it during that time. This keeps your money safe if someone gets into your account.</p>
 
   <h2 id="testnet">Testnet</h2>
   <p>On Testnet you also get a built-in wallet. Fund it with free test USDC from <a href="https://faucet.circle.com">faucet.circle.com</a> to try every flow without a wallet of your own. It is for the sandbox only.</p>

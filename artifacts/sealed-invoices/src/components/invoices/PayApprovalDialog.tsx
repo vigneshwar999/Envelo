@@ -22,6 +22,7 @@ import {
   WalletError,
 } from '@/lib/wallet';
 import { WalletSafetyNote } from '@/components/wallet/WalletSafetyNote';
+import { PayeeChangedNotice } from './PayeeChangedNotice';
 
 function shorten(address: string) {
   return `${address.slice(0, 8)}…${address.slice(-6)}`;
@@ -103,12 +104,18 @@ export function PayApprovalDialog({
   // set, the sheet only ever re-checks that transaction: a second send while
   // the first is unresolved would either pay twice or revert and burn gas.
   const [sentHash, setSentHash] = useState<string | null>(null);
+  // The payee's wallet differs from the one this client paid last time. The
+  // pay buttons wait until they say they checked.
+  const [checkedPayee, setCheckedPayee] = useState(false);
+  const payeeChanged = !!p && !p.alreadyPaid && p.payeeHistory?.status === 'changed';
+  const mustCheckPayee = payeeChanged && !checkedPayee;
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
     if (!open) {
       setStep({ kind: 'idle' });
       setSentHash(null);
+      setCheckedPayee(false);
     }
   }, [open]);
 
@@ -125,6 +132,7 @@ export function PayApprovalDialog({
     !p.payeeAddress ||
     confirmPending ||
     busy ||
+    mustCheckPayee ||
     // A wallet payment is already out; paying again from the built-in wallet
     // would only revert against it.
     !!sentHash;
@@ -132,7 +140,14 @@ export function PayApprovalDialog({
   // possible even if the preview refetches into an unavailable state.
   const cannotPayExternal = sentHash
     ? busy
-    : preview.isLoading || preview.isError || !p || !externalOffered || !walletAvailable || busy || !!confirmPending;
+    : preview.isLoading ||
+      preview.isError ||
+      !p ||
+      !externalOffered ||
+      !walletAvailable ||
+      busy ||
+      mustCheckPayee ||
+      !!confirmPending;
 
   // The wallet accepted a transaction. Now the server checks the receipt: it
   // must find the registry's InvoicePaid event for this invoice before
@@ -275,10 +290,31 @@ export function PayApprovalDialog({
                 <span className="text-xs text-muted-foreground">
                   {p.paidToLinkedWallet ? 'their own wallet' : 'their built-in wallet'}
                 </span>
+                {!p.alreadyPaid && p.payeeHistory?.status === 'same' && (
+                  <span className="text-xs text-[var(--v-ok)]" data-testid="text-payee-same">
+                    same as last time you paid them
+                  </span>
+                )}
+                {!p.alreadyPaid && p.payeeHistory?.status === 'first' && (
+                  <span className="text-xs text-muted-foreground" data-testid="text-payee-first">
+                    your first payment to them here
+                  </span>
+                )}
               </span>
             ) : (
               <span className="text-xs">—</span>
             ),
+          )}
+
+          {payeeChanged && !sentHash && (
+            <PayeeChangedNotice
+              payeeName={p.payeeName ?? 'the payee'}
+              history={p.payeeHistory}
+              payeeAddress={p.payeeAddress}
+              checked={checkedPayee}
+              onCheckedChange={setCheckedPayee}
+              disabled={busy}
+            />
           )}
 
           {row(

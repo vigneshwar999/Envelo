@@ -56,27 +56,10 @@ import {
   heldWrappedKeys,
 } from "../lib/keyRotation";
 import { applyUserSync } from "../lib/userSync";
+import { linkFirstPayoutWallet, settlePayoutChange } from "../lib/payoutChange";
+import { readPayoutAddress, toUser, walletAddresses } from "../lib/profile";
 
 const router: IRouter = Router();
-
-async function walletAddresses(): Promise<Map<string, string>> {
-  const rows = await db.select().from(chainWalletsTable);
-  return new Map(rows.map((row) => [row.id, row.address]));
-}
-
-/** Full profile - only ever returned to the user it belongs to. */
-function toUser(row: UserRow, walletAddress: string | null) {
-  return {
-    id: row.id,
-    displayName: row.displayName,
-    email: row.email,
-    walletAddress,
-    payoutAddress: row.payoutAddress,
-    hasEncryptionKey: row.publicKeyJwk !== null,
-    publicKeyJwk: row.publicKeyJwk,
-    rotationFence: row.rotationFence,
-  };
-}
 
 /**
  * Directory entry - what OTHER signed-in users may see. Email and wallet
@@ -95,6 +78,7 @@ function toDirectoryUser(row: UserRow) {
 
 router.get("/users/me", async (req, res) => {
   const userId = userIdOf(req);
+  await settlePayoutChange(userId);
   const [row] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
   if (!row) {
     res.status(404).json({
@@ -330,54 +314,35 @@ router.post("/users/me/rotation-fence", async (req, res) => {
   res.json(BumpRotationFenceResponse.parse(status));
 });
 
-// Link (or unlink, with address: null) a self-owned wallet. When linked,
-// payments to this user are sent straight to that address instead of their
-// app-managed custodial wallet. Sign-in is untouched - this is payout routing.
+// Link a self-owned wallet. When linked, payments to this user are sent
+// straight to that address instead of their app-managed custodial wallet.
+// Only for a first wallet: moving away from a linked one needs its signature
+// or a 48-hour wait (routes/payoutChange.ts).
 router.put("/users/me/payout-address", async (req, res) => {
   const userId = userIdOf(req);
   const body = SetPayoutAddressBody.parse(req.body);
-  const [existing] = await db
-    .select()
-    .from(usersTable)
-    .where(eq(usersTable.id, userId));
-  if (!existing) {
-    res.status(404).json({
-      error: "Your account exists but has not been set up in this app yet.",
+  const read = await readPayoutAddress(userId, body.address);
+  if (!read.ok) {
+    res.status(400).json({ error: read.error });
+    return;
+  }
+  const result = await linkFirstPayoutWallet(userId, read.address);
+  if (!result.ok) {
+    if (result.reason === "no_user") {
+      res.status(404).json({
+        error: "Your account exists but has not been set up in this app yet.",
+      });
+      return;
+    }
+    res.status(409).json({
+      error:
+        "A wallet is linked already. Changing or unlinking it now needs a signature from that wallet, or a 48-hour wait. Reload the page to start the change.",
     });
     return;
   }
-
-  let normalized: string | null = null;
-  if (body.address !== null) {
-    try {
-      // getAddress validates the format (and the checksum for mixed-case
-      // input) and returns the canonical checksummed form.
-      normalized = getAddress(body.address.trim());
-    } catch {
-      res.status(400).json({
-        error:
-          "That does not look like a valid wallet address. It should start with 0x followed by 40 letters and numbers - copy it exactly from your wallet.",
-      });
-      return;
-    }
-    const wallets = await walletAddresses();
-    if (wallets.get(userId)?.toLowerCase() === normalized.toLowerCase()) {
-      res.status(400).json({
-        error:
-          "That is the app-managed wallet you already have. To use it, simply unlink - no need to link it manually.",
-      });
-      return;
-    }
-  }
-
-  const [updated] = await db
-    .update(usersTable)
-    .set({ payoutAddress: normalized })
-    .where(eq(usersTable.id, userId))
-    .returning();
   const wallets = await walletAddresses();
   res.json(
-    SetPayoutAddressResponse.parse(toUser(updated!, wallets.get(userId) ?? null)),
+    SetPayoutAddressResponse.parse(toUser(result.user, wallets.get(userId) ?? null)),
   );
 });
 
@@ -462,6 +427,7 @@ router.put("/users/me/push-token", async (req, res) => {
 // numbers come back null, never guessed.
 router.get("/users/me/wallet", async (req, res) => {
   const userId = userIdOf(req);
+  await settlePayoutChange(userId);
   const [existing] = await db
     .select()
     .from(usersTable)
@@ -574,6 +540,7 @@ router.get("/users/me/wallet/transfers", async (req, res) => {
 // arrived before linking. A real native transfer on Arc - no mocked receipts.
 router.post("/users/me/wallet/transfer", async (req, res) => {
   const userId = userIdOf(req);
+  await settlePayoutChange(userId);
   const [existing] = await db
     .select()
     .from(usersTable)

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { ExternalPaymentTransaction } from './externalPaymentTransaction';
+import type { PayeeHistory } from './payeeHistory';
 import type { PayPreviewNetworkKey } from './payPreviewNetworkKey';
 import type { PayPreviewNetworkMode } from './payPreviewNetworkMode';
 import type { PayPreviewPaymentMode } from './payPreviewPaymentMode';
@@ -80,5 +81,6 @@ export interface PayPreview {
   payeeName: string | null;
   /** True when payeeAddress is a wallet the payee linked themselves rather than their built-in custodial one. */
   paidToLinkedWallet: boolean;
+  payeeHistory: PayeeHistory;
   alreadyPaid: boolean;
 }

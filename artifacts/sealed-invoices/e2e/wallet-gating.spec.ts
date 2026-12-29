@@ -4,6 +4,7 @@ import {
   mintSignInToken,
   requiredPersonaId,
   signIn,
+  unlinkPayoutWallet,
 } from "./helpers";
 
 // Regression check for the class of bug where UI gating disagrees with the
@@ -21,9 +22,9 @@ import {
 // after linking, so if the account ever drops below the transferable
 // minimum this test FAILS with instructions instead of passing vacuously.
 //
-// The account always ends unlinked: the flow unlinks through the UI, and a
-// finally block additionally unlinks through the API even if an assertion
-// fails halfway.
+// Unlinking through the UI needs the linked wallet's signature or a 48-hour
+// wait, so the spec asks for it there, checks that nothing changes yet, and
+// then unlinks in the database. The account always ends unlinked.
 
 const TEST_USER_ID = requiredPersonaId("GATING_TEST_USER_ID");
 
@@ -53,24 +54,6 @@ async function fetchWalletFresh(page: Page): Promise<WalletResponse> {
       throw new Error(`GET /api/users/me/wallet -> ${res.status}`);
     }
     return (await res.json()) as any;
-  });
-}
-
-/**
- * Teardown: unlink the payout wallet directly through the API, regardless of
- * what state the UI is in. Idempotent (unlinking twice is fine).
- */
-async function unlinkViaApi(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const res = await fetch("/api/users/me/payout-address", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ address: null }),
-    });
-    if (!res.ok) {
-      throw new Error(`teardown PUT /api/users/me/payout-address -> ${res.status}`);
-    }
   });
 }
 
@@ -113,13 +96,11 @@ test("Move-balance button visibility agrees with the API after linking and unlin
     });
 
     // Defensive: if a previous run (or a human) left a wallet linked, start clean.
-    const unlinkButton = page.getByTestId("button-unlink-payout");
-    if (await unlinkButton.isVisible().catch(() => false)) {
-      await unlinkButton.click();
-      await expect(page.getByTestId("input-payout-address")).toBeVisible({
-        timeout: 15_000,
-      });
-    }
+    await unlinkPayoutWallet(TEST_USER_ID);
+    await page.reload();
+    await expect(page.getByTestId("input-payout-address")).toBeVisible({
+      timeout: 15_000,
+    });
 
     // 1. Unlinked: the API must say false and the button must be absent.
     const before = await expectGatingAgreement(page, "before linking");
@@ -153,9 +134,17 @@ test("Move-balance button visibility agrees with the API after linking and unlin
     // ...and expectGatingAgreement above has already required the button to
     // be VISIBLE - exactly what the stale-query bug broke.
 
-    // 4. Unlink through the real UI and re-check agreement: the button must
-    //    disappear again (stale data would keep it visible).
+    // 4. Asking to unlink must not unlink by itself: a stolen session could
+    //    do that much. The wallet stays linked and the request shows up.
     await page.getByTestId("button-unlink-payout").click();
+    await expect(page.getByTestId("card-payout-change")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("text-linked-address")).toBeVisible();
+
+    // 5. Once it is unlinked, the button must be gone again.
+    await unlinkPayoutWallet(TEST_USER_ID);
+    await page.reload();
     await expect(page.getByTestId("input-payout-address")).toBeVisible({
       timeout: 15_000,
     });
@@ -165,10 +154,10 @@ test("Move-balance button visibility agrees with the API after linking and unlin
     // Guaranteed cleanup: whatever happened above, leave the shared demo
     // account unlinked so later runs (and humans) find it as documented.
     try {
-      await unlinkViaApi(page);
+      await unlinkPayoutWallet(TEST_USER_ID);
     } catch (err) {
       console.warn(
-        "Teardown could not unlink via API - the test account may be left linked:",
+        "Teardown could not unlink the wallet - the test account may be left linked:",
         err,
       );
     }

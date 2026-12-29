@@ -24,6 +24,8 @@ const Privacy = lazy(() => import('@/pages/Privacy'));
 const NotFound = lazy(() => import('@/pages/not-found'));
 const KeyHandoff = lazy(() => import('@/pages/KeyHandoff'));
 const ClaimInvite = lazy(() => import('@/pages/ClaimInvite'));
+const CheckPage = lazy(() => import('@/pages/CheckPage'));
+const MyCheckPage = lazy(() => import('@/pages/MyCheckPage'));
 const UserProvider = lazy(() =>
   import('@/context/UserContext').then(({ UserProvider: Provider }) => ({
     default: Provider,
@@ -226,6 +228,13 @@ function ShellRoutes() {
               <PrivateUsdc />
             </Protected>
           </Route>
+          <Route path="/check">
+            <Protected>
+              <MyCheckPage />
+            </Protected>
+          </Route>
+          {/* Public: a payment page opens from its link, with or without an account. */}
+          <Route path="/check/:id" component={CheckPage} />
           {/* Public: the invite link works signed out (preview) and signed in (claim). */}
           <Route path="/claim/:id" component={ClaimInvite} />
           <Route path="/how-it-works" component={HowItWorks} />

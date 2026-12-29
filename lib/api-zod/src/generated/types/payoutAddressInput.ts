@@ -8,7 +8,7 @@
 
 export interface PayoutAddressInput {
   /**
-     * EVM address (0x...) to receive payouts, or null to switch back to the app-managed wallet
+     * EVM address (0x...) to receive payouts, or null for none (back to the app-managed wallet)
      * @nullable
      */
   address: string | null;

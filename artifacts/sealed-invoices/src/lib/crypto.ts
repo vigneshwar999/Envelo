@@ -89,14 +89,14 @@ const STORAGE_PREFIX = "sealed-invoices";
 
 // ---------- small encoding helpers ----------
 
-function bufToB64(buf: ArrayBuffer): string {
+export function bufToB64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let bin = "";
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return btoa(bin);
 }
 
-function b64ToBuf(b64: string): ArrayBuffer {
+export function b64ToBuf(b64: string): ArrayBuffer {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -109,7 +109,7 @@ function bufToHex(buf: ArrayBuffer): string {
     .join("");
 }
 
-function randomHex(byteLength: number): string {
+export function randomHex(byteLength: number): string {
   const bytes = new Uint8Array(byteLength);
   crypto.getRandomValues(bytes);
   return bufToHex(bytes.buffer);
@@ -127,7 +127,7 @@ export function stableStringify(value: unknown): string {
   return `{${parts.join(",")}}`;
 }
 
-async function sha256Hex(text: string): Promise<string> {
+export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return bufToHex(digest);
 }
@@ -652,13 +652,13 @@ async function sealCore(
 // AES key for their own new public key.
 // ---------------------------------------------------------------------------
 
-function bytesToB64Url(bytes: Uint8Array): string {
+export function bytesToB64Url(bytes: Uint8Array): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function b64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
+export function b64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
   const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
   const out = new Uint8Array(new ArrayBuffer(bin.length));
@@ -957,4 +957,36 @@ export async function rewrapKeyForUser(
     name: "RSA-OAEP",
   });
   return bufToB64(rewrapped);
+}
+
+// ---------------------------------------------------------------------------
+// Envelo Check: the owner's copy of a payment page key (see ./checkPage).
+// Wrapped like any invoice key, so the owner can open and update their page
+// on every device that holds their envelope key.
+// ---------------------------------------------------------------------------
+
+export async function wrapPageKey(pageKey: string, publicKeyJwk: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", b64UrlToBytes(pageKey), { name: "AES-GCM" }, true, ["encrypt"]);
+  const wrapped = await crypto.subtle.wrapKey("raw", key, await importPublicKey(publicKeyJwk), {
+    name: "RSA-OAEP",
+  });
+  return bufToB64(wrapped);
+}
+
+/** Null when this browser's envelope key isn't the one it was wrapped for. */
+export async function unwrapPageKey(wrappedKey: string, userId: string): Promise<string | null> {
+  try {
+    const key = await crypto.subtle.unwrapKey(
+      "raw",
+      b64ToBuf(wrappedKey),
+      await importPrivateKey(userId),
+      { name: "RSA-OAEP" },
+      { name: "AES-GCM" },
+      true,
+      ["encrypt"],
+    );
+    return bytesToB64Url(new Uint8Array(await crypto.subtle.exportKey("raw", key)));
+  } catch {
+    return null;
+  }
 }

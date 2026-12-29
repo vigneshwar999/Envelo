@@ -8,3 +8,5 @@ export * from "./walletTransfers";
 export * from "./reshareNotifications";
 export * from "./pushTokens";
 export * from "./invites";
+export * from "./payoutChanges";
+export * from "./checkPages";

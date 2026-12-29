@@ -78,10 +78,109 @@ export interface UserSyncResult {
 
 export interface PayoutAddressInput {
   /**
-     * EVM address (0x...) to receive payouts, or null to switch back to the app-managed wallet
+     * EVM address (0x...) to receive payouts, or null for none (back to the app-managed wallet)
      * @nullable
      */
   address: string | null;
+}
+
+export interface PayoutChange {
+  id: string;
+  /** The wallet linked now. It keeps receiving payouts until the change applies. */
+  fromAddress: string;
+  /**
+     * The new wallet, or null to unlink
+     * @nullable
+     */
+  toAddress: string | null;
+  createdAt: string;
+  /** When the change applies on its own if nobody cancels it */
+  effectiveAt: string;
+  /** The exact text the current wallet signs to apply the change at once */
+  message: string;
+}
+
+export interface PayoutChangeStatus {
+  pending: PayoutChange | null;
+}
+
+export interface PayoutChangeApproval {
+  /** The request that was on screen when the wallet signed */
+  id: string;
+  /** @maxLength 200 */
+  signature: string;
+}
+
+export type PayeeHistoryStatus = typeof PayeeHistoryStatus[keyof typeof PayeeHistoryStatus];
+
+
+export const PayeeHistoryStatus = {
+  first: 'first',
+  same: 'same',
+  changed: 'changed',
+} as const;
+
+/**
+ * How this invoice's payout wallet compares with the last invoice this client paid to the same person on the same network.
+ */
+export interface PayeeHistory {
+  status: PayeeHistoryStatus;
+  /** @nullable */
+  lastAddress: string | null;
+  /** @nullable */
+  lastPaidAt: string | null;
+  /** @nullable */
+  lastInvoiceNumber: string | null;
+}
+
+export interface SealedCheckVersion {
+  number: number;
+  /** SHA-256 hex of the version's content */
+  hash: string;
+  /** Base64 iv + AES-GCM of the content and its signatures */
+  sealed: string;
+  /** When Envelo received this version */
+  createdAt: string;
+}
+
+export interface PublicCheckPage {
+  id: string;
+  versions: SealedCheckVersion[];
+}
+
+export interface MyCheckPage {
+  id: string;
+  /** The page key wrapped for the owner's envelope key */
+  ownerWrappedKey: string;
+  versions: SealedCheckVersion[];
+}
+
+export interface MyCheckPageResult {
+  page: MyCheckPage | null;
+}
+
+export interface CheckPageInput {
+  id: string;
+  ownerWrappedKey: string;
+  /** The registered key the page key was wrapped for */
+  ownerPublicKeyJwk: string;
+  hash: string;
+  sealed: string;
+}
+
+export interface CheckVersionInput {
+  pageId: string;
+  number: number;
+  /** Hash of the version this one follows */
+  previousHash: string;
+  hash: string;
+  sealed: string;
+}
+
+export interface CheckPageKeyInput {
+  pageId: string;
+  ownerWrappedKey: string;
+  ownerPublicKeyJwk: string;
 }
 
 export interface DisplayNameInput {
@@ -836,6 +935,7 @@ export interface PayPreview {
   payeeName: string | null;
   /** True when payeeAddress is a wallet the payee linked themselves rather than their built-in custodial one. */
   paidToLinkedWallet: boolean;
+  payeeHistory: PayeeHistory;
   alreadyPaid: boolean;
 }
 

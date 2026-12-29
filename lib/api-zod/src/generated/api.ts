@@ -93,10 +93,10 @@ export const SyncMeResponse = zod.object({
 
 
 /**
- * @summary Link or unlink a self-owned wallet address for receiving payouts
+ * @summary Link a self-owned wallet for payouts when none is linked. Changing or unlinking a linked wallet goes through /users/me/payout-change.
  */
 export const SetPayoutAddressBody = zod.object({
-  "address": zod.string().nullable().describe('EVM address (0x...) to receive payouts, or null to switch back to the app-managed wallet')
+  "address": zod.string().nullable().describe('EVM address (0x...) to receive payouts, or null for none (back to the app-managed wallet)')
 })
 
 export const SetPayoutAddressResponse = zod.object({
@@ -108,6 +108,79 @@ export const SetPayoutAddressResponse = zod.object({
   "hasEncryptionKey": zod.boolean().describe('True once the user\'s browser has uploaded a public encryption key'),
   "publicKeyJwk": zod.string().nullish(),
   "rotationFence": zod.number().describe('Guard counter for key rotations. A rotation request must echo the value it read here; the crash-recovery check bumps it to fence out a possibly still in-flight rotation before concluding anything.')
+})
+
+
+/**
+ * @summary The open request to change or unlink the payout wallet, if there is one
+ */
+export const GetPayoutChangeResponse = zod.object({
+  "pending": zod.union([zod.object({
+  "id": zod.string(),
+  "fromAddress": zod.string().describe('The wallet linked now. It keeps receiving payouts until the change applies.'),
+  "toAddress": zod.string().nullable().describe('The new wallet, or null to unlink'),
+  "createdAt": zod.string(),
+  "effectiveAt": zod.string().describe('When the change applies on its own if nobody cancels it'),
+  "message": zod.string().describe('The exact text the current wallet signs to apply the change at once')
+}),zod.null()])
+})
+
+
+/**
+ * @summary Ask to change or unlink the linked payout wallet. Replaces an earlier open request and restarts the wait.
+ */
+export const RequestPayoutChangeBody = zod.object({
+  "address": zod.string().nullable().describe('EVM address (0x...) to receive payouts, or null for none (back to the app-managed wallet)')
+})
+
+export const RequestPayoutChangeResponse = zod.object({
+  "pending": zod.union([zod.object({
+  "id": zod.string(),
+  "fromAddress": zod.string().describe('The wallet linked now. It keeps receiving payouts until the change applies.'),
+  "toAddress": zod.string().nullable().describe('The new wallet, or null to unlink'),
+  "createdAt": zod.string(),
+  "effectiveAt": zod.string().describe('When the change applies on its own if nobody cancels it'),
+  "message": zod.string().describe('The exact text the current wallet signs to apply the change at once')
+}),zod.null()])
+})
+
+
+/**
+ * @summary Apply the open request now, with a signature from the wallet being replaced
+ */
+export const approvePayoutChangeBodySignatureMax = 200;
+
+
+
+export const ApprovePayoutChangeBody = zod.object({
+  "id": zod.string().describe('The request that was on screen when the wallet signed'),
+  "signature": zod.string().max(approvePayoutChangeBodySignatureMax)
+})
+
+export const ApprovePayoutChangeResponse = zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "email": zod.string().nullish(),
+  "walletAddress": zod.string().nullish(),
+  "payoutAddress": zod.string().nullish().describe('Self-owned wallet that receives this user\'s payouts instead of the app-managed wallet'),
+  "hasEncryptionKey": zod.boolean().describe('True once the user\'s browser has uploaded a public encryption key'),
+  "publicKeyJwk": zod.string().nullish(),
+  "rotationFence": zod.number().describe('Guard counter for key rotations. A rotation request must echo the value it read here; the crash-recovery check bumps it to fence out a possibly still in-flight rotation before concluding anything.')
+})
+
+
+/**
+ * @summary Drop the open request and keep the linked wallet
+ */
+export const CancelPayoutChangeResponse = zod.object({
+  "pending": zod.union([zod.object({
+  "id": zod.string(),
+  "fromAddress": zod.string().describe('The wallet linked now. It keeps receiving payouts until the change applies.'),
+  "toAddress": zod.string().nullable().describe('The new wallet, or null to unlink'),
+  "createdAt": zod.string(),
+  "effectiveAt": zod.string().describe('When the change applies on its own if nobody cancels it'),
+  "message": zod.string().describe('The exact text the current wallet signs to apply the change at once')
+}),zod.null()])
 })
 
 
@@ -573,6 +646,12 @@ export const GetPayPreviewResponse = zod.object({
   "payeeAddress": zod.string().nullable().describe('Where the USDC lands. On commitment-backed invoices this is the payee fixed at creation and enforced by the contract; on older invoices it is re-resolved at submit time.'),
   "payeeName": zod.string().nullable(),
   "paidToLinkedWallet": zod.boolean().describe('True when payeeAddress is a wallet the payee linked themselves rather than their built-in custodial one.'),
+  "payeeHistory": zod.object({
+  "status": zod.enum(['first', 'same', 'changed']),
+  "lastAddress": zod.string().nullable(),
+  "lastPaidAt": zod.string().nullable(),
+  "lastInvoiceNumber": zod.string().nullable()
+}).describe('How this invoice\'s payout wallet compares with the last invoice this client paid to the same person on the same network.'),
   "alreadyPaid": zod.boolean()
 }).describe('Everything the Pay approval sheet displays. All values are live server facts computed with the same affordability rule the pay route enforces - clients must never re-derive money math.')
 
@@ -823,6 +902,131 @@ export const GetInvitePreviewParams = zod.object({
 export const GetInvitePreviewResponse = zod.object({
   "senderName": zod.string(),
   "emailHint": zod.string().describe('The invited email with most of the local part hidden, e.g. \"ma…@northwind.studio\"')
+})
+
+
+/**
+ * @summary Every sealed version of a payment page. Only the key in the link can open them.
+ */
+export const GetPublicCheckPageParams = zod.object({
+  "pageId": zod.coerce.string()
+})
+
+export const GetPublicCheckPageResponse = zod.object({
+  "id": zod.string(),
+  "versions": zod.array(zod.object({
+  "number": zod.number(),
+  "hash": zod.string().describe('SHA-256 hex of the version\'s content'),
+  "sealed": zod.string().describe('Base64 iv + AES-GCM of the content and its signatures'),
+  "createdAt": zod.string().describe('When Envelo received this version')
+}))
+})
+
+
+/**
+ * @summary The signed-in user's own payment page, still sealed
+ */
+export const GetMyCheckPageResponse = zod.object({
+  "page": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerWrappedKey": zod.string().describe('The page key wrapped for the owner\'s envelope key'),
+  "versions": zod.array(zod.object({
+  "number": zod.number(),
+  "hash": zod.string().describe('SHA-256 hex of the version\'s content'),
+  "sealed": zod.string().describe('Base64 iv + AES-GCM of the content and its signatures'),
+  "createdAt": zod.string().describe('When Envelo received this version')
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Publish the first version of a payment page
+ */
+export const CreateCheckPageBody = zod.object({
+  "id": zod.string(),
+  "ownerWrappedKey": zod.string(),
+  "ownerPublicKeyJwk": zod.string().describe('The registered key the page key was wrapped for'),
+  "hash": zod.string(),
+  "sealed": zod.string()
+})
+
+export const CreateCheckPageResponse = zod.object({
+  "page": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerWrappedKey": zod.string().describe('The page key wrapped for the owner\'s envelope key'),
+  "versions": zod.array(zod.object({
+  "number": zod.number(),
+  "hash": zod.string().describe('SHA-256 hex of the version\'s content'),
+  "sealed": zod.string().describe('Base64 iv + AES-GCM of the content and its signatures'),
+  "createdAt": zod.string().describe('When Envelo received this version')
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Take the page down for good. Its link stops working.
+ */
+export const DeleteCheckPageResponse = zod.object({
+  "page": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerWrappedKey": zod.string().describe('The page key wrapped for the owner\'s envelope key'),
+  "versions": zod.array(zod.object({
+  "number": zod.number(),
+  "hash": zod.string().describe('SHA-256 hex of the version\'s content'),
+  "sealed": zod.string().describe('Base64 iv + AES-GCM of the content and its signatures'),
+  "createdAt": zod.string().describe('When Envelo received this version')
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Add the next version to the page. Earlier versions are never changed.
+ */
+export const AddCheckVersionBody = zod.object({
+  "pageId": zod.string(),
+  "number": zod.number(),
+  "previousHash": zod.string().describe('Hash of the version this one follows'),
+  "hash": zod.string(),
+  "sealed": zod.string()
+})
+
+export const AddCheckVersionResponse = zod.object({
+  "page": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerWrappedKey": zod.string().describe('The page key wrapped for the owner\'s envelope key'),
+  "versions": zod.array(zod.object({
+  "number": zod.number(),
+  "hash": zod.string().describe('SHA-256 hex of the version\'s content'),
+  "sealed": zod.string().describe('Base64 iv + AES-GCM of the content and its signatures'),
+  "createdAt": zod.string().describe('When Envelo received this version')
+}))
+}),zod.null()])
+})
+
+
+/**
+ * @summary Store the owner's copy of the page key again, wrapped for their current envelope key
+ */
+export const SetCheckPageKeyBody = zod.object({
+  "pageId": zod.string(),
+  "ownerWrappedKey": zod.string(),
+  "ownerPublicKeyJwk": zod.string()
+})
+
+export const SetCheckPageKeyResponse = zod.object({
+  "page": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerWrappedKey": zod.string().describe('The page key wrapped for the owner\'s envelope key'),
+  "versions": zod.array(zod.object({
+  "number": zod.number(),
+  "hash": zod.string().describe('SHA-256 hex of the version\'s content'),
+  "sealed": zod.string().describe('Base64 iv + AES-GCM of the content and its signatures'),
+  "createdAt": zod.string().describe('When Envelo received this version')
+}))
+}),zod.null()])
 })
 
 

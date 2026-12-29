@@ -51,7 +51,18 @@ const sections: LegalSection[] = [
             address for payouts, we store it with your account and do not list
             it in the user directory. A linked payout address is required for
             mainnet invoices. Once used, the address and payment are public
-            onchain.
+            onchain. If you ask to change it, we keep the request with the old
+            and the new address and when it was approved or cancelled.
+          </li>
+          <li>
+            <strong>Envelo Check page.</strong> If you make a payment page, the
+            name and wallets on it are sealed in your browser. We store the
+            sealed versions, a hash of each one, when it arrived, and which
+            account the page belongs to. The key that opens the page is in the
+            link you share, and browsers don&apos;t send that part to us. We
+            also keep a copy of that key for you, locked with your envelope
+            key, so we can&apos;t use it.
+            Taking the page down deletes it and its history.
           </li>
         </ul>
       </>
@@ -103,7 +114,12 @@ const sections: LegalSection[] = [
           </li>
           <li>
             your <strong>backup passphrase</strong> - key backups are
-            created and locked entirely on your device.
+            created and locked entirely on your device;
+          </li>
+          <li>
+            the <strong>name and wallets on an Envelo Check page</strong>, and
+            which pages you have opened and remembered - that list stays in
+            your browser.
           </li>
         </ul>
         <p>
@@ -265,7 +281,8 @@ const sections: LegalSection[] = [
           revoking takes effect immediately.
         </li>
         <li>
-          <strong>Link or unlink a payout wallet</strong> whenever you like.
+          <strong>Link, change or unlink a payout wallet</strong>. Changing or
+          unlinking takes a signature from the linked wallet, or 48 hours.
         </li>
         <li>
           <strong>Ask us to delete</strong> your account&rsquo;s server-side

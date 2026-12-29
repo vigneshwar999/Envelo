@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import usersRouter from "./users";
+import payoutChangeRouter from "./payoutChange";
 import invoicesRouter from "./invoices";
 import grantsRouter from "./grants";
 import chainRouter from "./chain";
@@ -11,6 +12,8 @@ import anchorRecoveryRouter from "./anchorRecovery";
 import dbKeepAliveRouter from "./dbKeepAlive";
 import publicMetricsRouter from "./publicMetrics";
 import publicInvitesRouter from "./publicInvites";
+import publicCheckRouter from "./publicCheck";
+import checkRouter from "./check";
 import invitesRouter from "./invites";
 import { requireAuth } from "../middlewares/requireAuth";
 
@@ -31,11 +34,15 @@ router.use(dbKeepAliveRouter);
 router.use(publicMetricsRouter);
 // Signed-out invite preview: sender name and a masked email only.
 router.use(publicInvitesRouter);
+// Payment pages, opened by link without an account: ciphertext only.
+router.use(publicCheckRouter);
 router.use(requireAuth);
 router.use(usersRouter);
+router.use(payoutChangeRouter);
 router.use(invoicesRouter);
 router.use(grantsRouter);
 router.use(invitesRouter);
+router.use(checkRouter);
 router.use(chainRouter);
 router.use(dashboardRouter);
 
