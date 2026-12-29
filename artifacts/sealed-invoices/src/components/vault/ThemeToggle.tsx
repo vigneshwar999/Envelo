@@ -11,7 +11,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => setThemePreference(next)}
       className={cn(
-        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--v-line)] text-[var(--v-ink2)] transition-colors hover:text-[var(--v-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full text-[var(--v-ink2)] transition-colors hover:bg-[var(--v-soft)] hover:text-[var(--v-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className,
       )}
       aria-label={`Switch to ${next} mode`}

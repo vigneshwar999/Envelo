@@ -16,8 +16,8 @@ import {
 import {
   ArrowDownToLine,
   ArrowRight,
+  BookOpen,
   Check,
-  ChevronDown,
   Copy,
   LogOut,
   SlidersHorizontal,
@@ -75,21 +75,22 @@ export function WalletMenu() {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="h-9 gap-2 pl-1.5 pr-2"
+            className="h-[38px] w-[38px] rounded-full p-0"
+            aria-label={`Account menu, ${displayName}`}
             data-testid="button-wallet-menu"
           >
-            <Avatar className="h-7 w-7">
-              <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+            <Avatar className="h-8 w-8">
+              <AvatarFallback className="bg-primary text-[13px] font-semibold text-primary-foreground">
                 {displayName.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <span className="hidden max-w-36 truncate text-sm font-medium sm:inline-block">
-              {displayName}
-            </span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72 bg-card/90 backdrop-blur-xl border-white/10 shadow-2xl">
+        <DropdownMenuContent align="end" sideOffset={12} className="w-72 rounded-2xl border-white/10 bg-card/95 p-1.5 shadow-2xl backdrop-blur-xl">
+          <p className="truncate px-3 pb-1.5 pt-2 text-sm font-semibold" data-testid="text-menu-name">
+            {displayName}
+          </p>
+          <DropdownMenuSeparator />
           <div className="px-3 pt-2.5 pb-2.5" data-testid="menu-mainnet-wallet">
             <div className="flex items-baseline justify-between">
               <span className="text-sm text-muted-foreground">Mainnet payout wallet</span>
@@ -189,6 +190,16 @@ export function WalletMenu() {
               <SlidersHorizontal className="mr-2 h-4 w-4 text-muted-foreground" />
               Wallet settings
               <ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" />
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link
+              href="/how-it-works"
+              className="flex w-full cursor-pointer items-center"
+              data-testid="link-menu-how-it-works"
+            >
+              <BookOpen className="mr-2 h-4 w-4 text-muted-foreground" />
+              How it works
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
