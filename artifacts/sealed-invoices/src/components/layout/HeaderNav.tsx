@@ -55,7 +55,7 @@ export function SoonTag({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "rounded-[6px] border border-current px-1.5 py-px text-[10px] font-semibold leading-[1.35] opacity-60",
+        "rounded-full border border-current px-1.5 py-px text-[10px] font-semibold leading-[1.35] opacity-60",
         className,
       )}
     >
@@ -64,7 +64,7 @@ export function SoonTag({ className }: { className?: string }) {
   );
 }
 
-const itemClass = "flex h-[38px] items-center gap-2 whitespace-nowrap rounded-[11px] px-3.5 text-[13.5px] font-medium xl:px-4";
+const itemClass = "flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-medium xl:px-4";
 
 /**
  * The middle piece of the header. The current page is a filled block that
@@ -85,7 +85,7 @@ export function HeaderNav({ items, location }: { items: NavItem[]; location: str
       if (!link || !link.offsetWidth) return setClip(null);
       const right = row.clientWidth - link.offsetLeft - link.offsetWidth;
       const bottom = row.clientHeight - link.offsetTop - link.offsetHeight;
-      setClip(`inset(${link.offsetTop}px ${right}px ${bottom}px ${link.offsetLeft}px round 11px)`);
+      setClip(`inset(${link.offsetTop}px ${right}px ${bottom}px ${link.offsetLeft}px round 19px)`);
     };
     measure();
     // Late fonts and screen changes move the links.
