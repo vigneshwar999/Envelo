@@ -30,11 +30,11 @@ const howItWorks: NavItem = {
 
 /** Signed in. "How it works" moves to the account menu (WalletMenu) and the phone menu. */
 export const APP_NAV: NavItem[] = [
+  explore,
   { href: "/dashboard", label: "Dashboard", slug: "dashboard", icon: LayoutGrid },
   { href: "/wallet", label: "Wallet", slug: "wallet", icon: Wallet },
   { href: "/check", label: "Check", slug: "check", icon: ShieldCheck },
   { href: "/private-usdc", label: "Shielded USDC", slug: "shielded-usdc", icon: Lock, soon: true },
-  explore,
 ];
 
 /** Signed out: the pages that explain Envelo. */
