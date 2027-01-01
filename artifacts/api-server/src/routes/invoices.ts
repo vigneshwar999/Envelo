@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, or } from "drizzle-orm";
 import { parseUnits } from "viem";
 import {
   db,
@@ -31,6 +31,7 @@ import {
   anchorInvoiceOnChain,
   attemptChainSetup,
   anchorFingerprintMatches,
+  blockTime,
   buildExternalPayment,
   confirmExternalPayment,
   decideAffordability,
@@ -52,6 +53,8 @@ import {
   readAnchor,
   reconcileExternalPayment,
   recordInvoicePaid,
+  recordPaymentTx,
+  recoverPaymentTx,
   registryFor,
   resolvePayeeAddress,
   ARC_TESTNET,
@@ -263,14 +266,18 @@ router.post("/invoices", async (req, res) => {
 // A payment sent from the client's own wallet can land while the app is not
 // watching (tab closed before the confirmation call). The chain is the source
 // of truth, so a detail read of an unpaid, anchored, commitment-backed
-// invoice checks the registry - at most once every 15 seconds per invoice.
+// invoice checks the registry - at most once every 15 seconds per invoice. A
+// paid invoice whose transaction could not be found is looked up again, at
+// most once every 5 minutes.
 const reconciledAt = new Map<string, number>();
 async function reconcileIfDue(invoice: InvoiceRow): Promise<InvoiceRow> {
-  if (invoice.status === "paid" || invoice.anchorStatus !== "anchored") return invoice;
+  const paid = invoice.status === "paid";
+  if ((paid && invoice.payTxHash) || invoice.anchorStatus !== "anchored") return invoice;
   if (!paymentTermsOf(invoice)) return invoice;
   const last = reconciledAt.get(invoice.id) ?? 0;
-  if (Date.now() - last < 15_000) return invoice;
+  if (Date.now() - last < (paid ? 5 * 60_000 : 15_000)) return invoice;
   reconciledAt.set(invoice.id, Date.now());
+  if (paid) return (await recoverPaymentTx(invoice)) ?? invoice;
   const settled = await reconcileExternalPayment(invoice);
   if (!settled) return invoice;
   const network = networkForChainId(invoice.chainId);
@@ -278,6 +285,7 @@ async function reconcileIfDue(invoice: InvoiceRow): Promise<InvoiceRow> {
   const updated = await recordInvoicePaid({
     invoiceId: invoice.id,
     txHash: settled.txHash,
+    paidAt: settled.paidAt,
     payerAddress: settled.payerAddress,
     actorId: invoice.clientId,
     detail: `${names.get(invoice.clientId) ?? "The client"} paid ${fmt2(invoice.amountUsdc)} USDC to ${names.get(invoice.freelancerId) ?? "the freelancer"} on ${network.name} from their own wallet${settled.payerAddress ? ` (${settled.payerAddress})` : ""}. The registry contract forwarded the money to ${invoice.payeeAddress} in one transaction.`,
@@ -519,11 +527,10 @@ router.post("/invoices/:invoiceId/payment-submitted", async (req, res) => {
     if (!invoice.payTxHash) {
       const outcome = await confirmExternalPayment(invoice, txHash as `0x${string}`);
       if (outcome.status === "paid") {
-        const [withHash] = await db
-          .update(invoicesTable)
-          .set({ payTxHash: outcome.txHash })
-          .where(and(eq(invoicesTable.id, invoice.id), isNull(invoicesTable.payTxHash)))
-          .returning();
+        const withHash = await recordPaymentTx(invoice.id, {
+          txHash: outcome.txHash,
+          paidAt: await blockTime(invoice, outcome.blockNumber),
+        });
         current = withHash ?? invoice;
       }
     }
