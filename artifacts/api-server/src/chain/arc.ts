@@ -19,7 +19,7 @@ import {
 } from "viem";
 import { TransactionReceiptNotFoundError } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { and, asc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import {
   db,
   chainStateTable,
@@ -33,6 +33,7 @@ import {
 import { logger } from "../lib/logger";
 import { settlePayoutChange } from "../lib/payoutChange";
 import { fmt2 } from "../lib/serializers";
+import { findPaymentLog } from "./paymentSearch";
 import { REGISTRY_ABI } from "./registryArtifact";
 import {
   ChainBusyError,
@@ -1538,6 +1539,8 @@ export async function recordInvoicePaid(args: {
   payerAddress: Address | null;
   actorId: string | null;
   detail: string;
+  /** When the payment was mined, if known. Without it, the current time. */
+  paidAt?: Date | null;
 }): Promise<InvoiceRow | null> {
   // One conditional update decides the winner: Postgres re-checks the
   // status predicate after taking the row lock, so of several concurrent
@@ -1549,7 +1552,7 @@ export async function recordInvoicePaid(args: {
       status: "paid",
       payTxHash: sql`COALESCE(${args.txHash}, ${invoicesTable.payTxHash})`,
       payerAddress: sql`COALESCE(${args.payerAddress}, ${invoicesTable.payerAddress})`,
-      paidAt: sql`COALESCE(${invoicesTable.paidAt}, now())`,
+      paidAt: args.paidAt ?? sql`COALESCE(${invoicesTable.paidAt}, now())`,
     })
     .where(
       and(eq(invoicesTable.id, args.invoiceId), ne(invoicesTable.status, "paid")),
@@ -1757,7 +1760,7 @@ export async function payInvoiceOnChain(args: {
 }
 
 export type ExternalPaymentOutcome =
-  | { status: "paid"; txHash: string; payerAddress: Address }
+  | { status: "paid"; txHash: string; payerAddress: Address; blockNumber: bigint }
   | { status: "pending" }
   | { status: "rejected"; reason: string };
 
@@ -1810,18 +1813,154 @@ export async function confirmExternalPayment(
       reason: "The payment amount or destination does not match this invoice.",
     };
   }
-  return { status: "paid", txHash, payerAddress: event.payer };
+  return {
+    status: "paid",
+    txHash,
+    payerAddress: event.payer,
+    blockNumber: receipt.blockNumber,
+  };
+}
+
+/** When a block was mined, or null when the node cannot say right now. */
+export async function blockTime(
+  invoice: InvoiceRow,
+  blockNumber: bigint,
+): Promise<Date | null> {
+  try {
+    const { publicClient } = registryFor(invoice).network;
+    const block = await publicClient.getBlock({ blockNumber });
+    return new Date(Number(block.timestamp) * 1000);
+  } catch (err) {
+    logger.warn({ err, invoiceId: invoice.id }, "Could not read the payment block's time");
+    return null;
+  }
+}
+
+/** The transaction behind a payment, and the time it was mined. */
+export type PaymentTx = { txHash: string; paidAt: Date | null };
+
+/** An invoice page waits for this search, so it gives up after a while. */
+const PAYMENT_SEARCH_LIMIT_MS = 8_000;
+
+/**
+ * Find the transaction that paid an invoice, from the contract's events.
+ * Null when it cannot be found right now; the next read of the invoice tries
+ * again.
+ */
+async function findPaymentTx(invoice: InvoiceRow): Promise<PaymentTx | null> {
+  const registry = registryFor(invoice);
+  const { address } = registry;
+  if (!address) return null;
+  const client = registry.network.publicClient;
+  const key = invoiceKey(invoice.id);
+  const search = async (): Promise<PaymentTx | null> => {
+    const log = await findPaymentLog(
+      {
+        // Uncached: a remembered head can be older than the payment.
+        latestBlock: () => client.getBlockNumber({ cacheTime: 0 }),
+        isPaidAt: async (blockNumber) => {
+          const anchor = (await client.readContract({
+            address,
+            abi: REGISTRY_ABI,
+            functionName: "getAnchor",
+            args: [key],
+            blockNumber,
+          })) as readonly [Hex, bigint, boolean, bigint, Address, Address];
+          return anchor[2];
+        },
+        search: async (fromBlock, toBlock) => {
+          const logs = await client.getContractEvents({
+            address,
+            abi: REGISTRY_ABI,
+            eventName: "InvoicePaid",
+            args: { invoiceKey: key },
+            fromBlock,
+            toBlock,
+          });
+          return logs[0] ?? null;
+        },
+      },
+      invoice.anchorBlock,
+    );
+    if (!log) return null;
+    const paidAt = await blockTime(invoice, log.blockNumber);
+    // Without its time the payment would keep the wrong date for good.
+    return paidAt ? { txHash: log.transactionHash, paidAt } : null;
+  };
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      search(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("The payment search took too long")),
+          PAYMENT_SEARCH_LIMIT_MS,
+        );
+      }),
+    ]);
+  } catch (err) {
+    logger.warn({ err, invoiceId: invoice.id }, "Could not find the payment transaction");
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Add the transaction to an invoice that was recorded as paid without one.
+ * The first writer wins; the recorded date is only replaced by a known one.
+ */
+export async function recordPaymentTx(
+  invoiceId: string,
+  payment: PaymentTx,
+): Promise<InvoiceRow | null> {
+  const [updated] = await db
+    .update(invoicesTable)
+    .set({
+      payTxHash: payment.txHash,
+      ...(payment.paidAt ? { paidAt: payment.paidAt } : {}),
+    })
+    .where(
+      and(
+        eq(invoicesTable.id, invoiceId),
+        eq(invoicesTable.status, "paid"),
+        isNull(invoicesTable.payTxHash),
+      ),
+    )
+    .returning();
+  if (!updated) return null;
+  await db
+    .update(invoiceEventsTable)
+    .set({ txHash: payment.txHash })
+    .where(
+      and(
+        eq(invoiceEventsTable.invoiceId, invoiceId),
+        eq(invoiceEventsTable.kind, "paid"),
+        isNull(invoiceEventsTable.txHash),
+      ),
+    );
+  return updated;
+}
+
+/** Look again for the transaction of an invoice that was recorded without it. */
+export async function recoverPaymentTx(invoice: InvoiceRow): Promise<InvoiceRow | null> {
+  const payment = await findPaymentTx(invoice);
+  return payment ? recordPaymentTx(invoice.id, payment) : null;
 }
 
 /**
  * Catch up an invoice the chain already shows as paid (the client closed the
  * tab before the app heard about the wallet payment). The contract's own
  * record - payee and amount - is checked against the committed terms; the
- * hash is recovered from the event log when the node can search it.
+ * hash and the payment date come from its event.
  */
 export async function reconcileExternalPayment(
   invoice: InvoiceRow,
-): Promise<{ txHash: string | null; payerAddress: Address | null } | null> {
+): Promise<{
+  txHash: string | null;
+  paidAt: Date | null;
+  payerAddress: Address | null;
+} | null> {
   if (invoice.status === "paid" || invoice.anchorStatus !== "anchored") return null;
   const registry = registryFor(invoice);
   const terms = paymentTermsOf(invoice);
@@ -1838,22 +1977,10 @@ export async function reconcileExternalPayment(
     );
     return null;
   }
-  let txHash: string | null = null;
-  try {
-    const logs = await registry.network.publicClient.getContractEvents({
-      address: registry.address,
-      abi: REGISTRY_ABI,
-      eventName: "InvoicePaid",
-      args: { invoiceKey: invoiceKey(invoice.id) },
-      fromBlock: invoice.anchorBlock ?? "earliest",
-      toBlock: "latest",
-    });
-    txHash = logs[0]?.transactionHash ?? null;
-  } catch (err) {
-    logger.warn(
-      { err, invoiceId: invoice.id },
-      "Could not search InvoicePaid logs; recording the payment without its hash",
-    );
-  }
-  return { txHash, payerAddress: anchor.payer };
+  const payment = await findPaymentTx(invoice);
+  return {
+    txHash: payment?.txHash ?? null,
+    paidAt: payment?.paidAt ?? null,
+    payerAddress: anchor.payer,
+  };
 }
