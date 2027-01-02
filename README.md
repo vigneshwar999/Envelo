@@ -11,7 +11,7 @@
 
 # Envelo
 
-Envelo is a privacy-first invoicing platform built on Circle's Arc. Invoice details are sealed (encrypted) in the sender's browser before they ever leave the device, a tamper-evident fingerprint of every invoice is anchored on-chain, and payments settle in USDC. Only the parties to an invoice can open the envelope — everyone else can still verify the proof.
+Envelo is a privacy-first invoicing platform built on Circle's Arc. Invoice details are sealed (encrypted) in the sender's browser before they ever leave the device, a tamper-evident fingerprint of every invoice is anchored on-chain, and payments settle in USDC. Only the parties to an invoice, or people with its private link, can open the envelope — everyone else can still verify the proof.
 
 ## How it works
 
