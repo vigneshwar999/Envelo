@@ -87,7 +87,8 @@ const sections: LegalSection[] = [
       <>
         <p>
           Sealed invoice contents can only be opened with your private
-          envelope key. That key lives in your browser.{" "}
+          envelope key, or with the link, if you sent the invoice by link.
+          That key lives in your browser.{" "}
           <strong>
             Envelo never receives your private key or your backup passphrase
           </strong>
@@ -124,6 +125,11 @@ const sections: LegalSection[] = [
           <li>
             <strong>Envelo</strong> stores those workflow details in readable
             form to operate the service, alongside ciphertext it cannot read.
+          </li>
+          <li>
+            <strong>Anyone with an invoice&apos;s link</strong> can see all of
+            it until you turn the link off. If you set a PIN, they need that
+            too.
           </li>
           <li>
             <strong>Anyone at all</strong> can see the onchain records: the
