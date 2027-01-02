@@ -14,7 +14,7 @@ export interface PublicMetrics {
   network: PublicMetricsNetwork;
   chain: PublicMetricsChain;
   totals: PublicMetricsTotals;
-  /** Up to five latest mainnet anchors and payments, newest first. */
+  /** Up to five latest mainnet anchors and payments, newest first. Amounts are never included. */
   recent: PublicMetricsEvent[];
   generatedAt: Date;
 }

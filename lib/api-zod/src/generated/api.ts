@@ -38,17 +38,15 @@ export const GetPublicMetricsResponse = zod.object({
 }),
   "totals": zod.object({
   "invoicesAnchored": zod.number(),
-  "invoicesPaid": zod.number(),
-  "usdcSettled": zod.string().describe('Total USDC paid through mainnet invoices, two decimals.')
+  "invoicesPaid": zod.number()
 }),
   "recent": zod.array(zod.object({
   "kind": zod.enum(['anchored', 'paid']),
-  "txHash": zod.string(),
-  "txUrl": zod.string(),
+  "txHash": zod.string().nullable().describe('Set for anchors only. A payment\'s transaction shows its amount, so it is left out.'),
+  "txUrl": zod.string().nullable().describe('Set for anchors only, for the same reason.'),
   "block": zod.string().nullable(),
-  "amountUsdc": zod.string().nullable().describe('Set for payments only.'),
   "at": zod.coerce.date().nullable()
-})).describe('Up to five latest mainnet anchors and payments, newest first.'),
+})).describe('Up to five latest mainnet anchors and payments, newest first. Amounts are never included.'),
   "generatedAt": zod.coerce.date()
 })
 

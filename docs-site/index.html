@@ -684,10 +684,10 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
     "mainnetEnabled": true
   },
   "chain": { "reachable": true, "latestBlock": "…", "rpcLatencyMs": 102, "registryDeployed": true },
-  "totals": { "invoicesAnchored": 3, "invoicesPaid": 2, "usdcSettled": "0.02" },
+  "totals": { "invoicesAnchored": 3, "invoicesPaid": 2 },
   "recent": [
     { "kind": "anchored", "txHash": "0x…", "txUrl": "https://explorer.arc.io/tx/0x…",
-      "block": "…", "amountUsdc": null, "at": "2026-12-15T17:10:27.935Z" }
+      "block": "…", "at": "2026-12-15T17:10:27.935Z" }
   ],
   "generatedAt": "…"
 }</code></pre>
@@ -697,10 +697,9 @@ event OwnershipTransferred(address indexed previousOwner, address indexed newOwn
     <tr><th>Field</th><th>Meaning</th></tr>
     <tr><td><code>totals.invoicesAnchored</code></td><td>Live invoices anchored on Arc Mainnet</td></tr>
     <tr><td><code>totals.invoicesPaid</code></td><td>Live invoices paid through the registry</td></tr>
-    <tr><td><code>totals.usdcSettled</code></td><td>Total USDC paid, as a decimal string</td></tr>
-    <tr><td><code>recent[]</code></td><td>Latest anchors and payments, newest first. <code>kind</code> is <code>anchored</code> or <code>paid</code>; <code>amountUsdc</code> is set for payments only</td></tr>
+    <tr><td><code>recent[]</code></td><td>Latest anchors and payments, newest first. <code>kind</code> is <code>anchored</code> or <code>paid</code>. <code>txHash</code> and <code>txUrl</code> are set for anchors only</td></tr>
   </table>
-  <p>Every figure can be checked against the registry on <a href="https://explorer.arc.io/address/0xa27cc871eee4a86ed5c5cb3f11315bff4ca2e338">explorer.arc.io</a>.</p>
+  <p>Payment amounts are left out on purpose: Envelo doesn't publish what clients paid. Payments are still public on Arc. Every figure here can be checked against the registry on <a href="https://explorer.arc.io/address/0xa27cc871eee4a86ed5c5cb3f11315bff4ca2e338">explorer.arc.io</a>.</p>
 </article>
 
 <!-- ============ SECURITY ============ -->

@@ -9,6 +9,4 @@
 export type PublicMetricsTotals = {
   invoicesAnchored: number;
   invoicesPaid: number;
-  /** Total USDC paid through mainnet invoices, two decimals. */
-  usdcSettled: string;
 };

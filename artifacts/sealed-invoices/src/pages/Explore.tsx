@@ -17,7 +17,7 @@ import {
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import {
-  formatUsd,
+  HiddenAmount,
   LiveActivity,
   LiveNetworkStats,
   usePublicMetrics,
@@ -340,22 +340,22 @@ export default function Explore() {
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
             <ScrollReveal delay={0.05}>
               <div className="vault-card vault-pay p-7 sm:p-9">
-                <p className="vault-eyebrow">Settled on Arc Mainnet</p>
+                <p className="vault-eyebrow">Paid on Arc Mainnet</p>
                 <p
                   className="vault-amount mt-5 font-serif text-[52px] font-light leading-none tracking-[-0.03em] sm:text-[64px]"
-                  data-testid="text-usdc-settled"
+                  data-testid="text-invoices-paid"
                 >
-                  {formatUsd(metrics.data?.totals.usdcSettled)}
+                  {metrics.data ? metrics.data.totals.invoicesPaid.toLocaleString("en-US") : "—"}
                 </p>
-                <p className="mt-3 text-sm text-[var(--v-muted)]">USDC paid through Envelo invoices, all time.</p>
+                <p className="mt-3 text-sm text-[var(--v-muted)]">Invoices paid in USDC through Envelo, all time.</p>
                 <dl className="mt-8 grid grid-cols-2 gap-3 border-t border-[var(--v-line)] pt-6">
-                  <BigStat
-                    label="Invoices paid"
-                    value={metrics.data ? metrics.data.totals.invoicesPaid.toLocaleString("en-US") : "—"}
-                  />
                   <BigStat
                     label="Invoices anchored"
                     value={metrics.data ? metrics.data.totals.invoicesAnchored.toLocaleString("en-US") : "—"}
+                  />
+                  <BigStat
+                    label="Total USDC"
+                    value={<span className="inline-block translate-y-[0.2em]"><HiddenAmount /></span>}
                   />
                 </dl>
                 <div className="mt-8 flex flex-wrap gap-2">
@@ -764,11 +764,11 @@ function StatusRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function BigStat({ label, value }: { label: string; value: string }) {
+function BigStat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="vault-soft rounded-2xl p-4">
+    <div className="vault-soft flex flex-col rounded-2xl p-4">
       <dt className="vault-eyebrow text-[9.5px]">{label}</dt>
-      <dd className="mt-2 font-serif text-3xl font-light">{value}</dd>
+      <dd className="mt-auto pt-2 font-serif text-3xl font-light">{value}</dd>
     </div>
   );
 }

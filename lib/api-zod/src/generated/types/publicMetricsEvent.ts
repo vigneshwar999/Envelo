@@ -9,15 +9,18 @@ import type { PublicMetricsEventKind } from './publicMetricsEventKind';
 
 export interface PublicMetricsEvent {
   kind: PublicMetricsEventKind;
-  txHash: string;
-  txUrl: string;
-  /** @nullable */
-  block: string | null;
   /**
-     * Set for payments only.
+     * Set for anchors only. A payment's transaction shows its amount, so it is left out.
      * @nullable
      */
-  amountUsdc: string | null;
+  txHash: string | null;
+  /**
+     * Set for anchors only, for the same reason.
+     * @nullable
+     */
+  txUrl: string | null;
+  /** @nullable */
+  block: string | null;
   /** @nullable */
   at: Date | null;
 }
