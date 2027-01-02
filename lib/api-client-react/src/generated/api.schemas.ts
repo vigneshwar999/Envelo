@@ -1228,8 +1228,6 @@ export type PublicMetricsChain = {
 export type PublicMetricsTotals = {
   invoicesAnchored: number;
   invoicesPaid: number;
-  /** Total USDC paid through mainnet invoices, two decimals. */
-  usdcSettled: string;
 };
 
 export type PublicMetricsEventKind = typeof PublicMetricsEventKind[keyof typeof PublicMetricsEventKind];
@@ -1242,15 +1240,18 @@ export const PublicMetricsEventKind = {
 
 export interface PublicMetricsEvent {
   kind: PublicMetricsEventKind;
-  txHash: string;
-  txUrl: string;
-  /** @nullable */
-  block: string | null;
   /**
-     * Set for payments only.
+     * Set for anchors only. A payment's transaction shows its amount, so it is left out.
      * @nullable
      */
-  amountUsdc: string | null;
+  txHash: string | null;
+  /**
+     * Set for anchors only, for the same reason.
+     * @nullable
+     */
+  txUrl: string | null;
+  /** @nullable */
+  block: string | null;
   /** @nullable */
   at: string | null;
 }
@@ -1259,7 +1260,7 @@ export interface PublicMetrics {
   network: PublicMetricsNetwork;
   chain: PublicMetricsChain;
   totals: PublicMetricsTotals;
-  /** Up to five latest mainnet anchors and payments, newest first. */
+  /** Up to five latest mainnet anchors and payments, newest first. Amounts are never included. */
   recent: PublicMetricsEvent[];
   generatedAt: string;
 }

@@ -3069,30 +3069,28 @@ components:
               description: Whether the registry address holds contract code. Null when Arc could not be reached.
         totals:
           type: object
-          required: [invoicesAnchored, invoicesPaid, usdcSettled]
+          required: [invoicesAnchored, invoicesPaid]
           properties:
             invoicesAnchored: { type: number }
             invoicesPaid: { type: number }
-            usdcSettled:
-              type: string
-              description: Total USDC paid through mainnet invoices, two decimals.
         recent:
           type: array
-          description: Up to five latest mainnet anchors and payments, newest first.
+          description: Up to five latest mainnet anchors and payments, newest first. Amounts are never included.
           items:
             $ref: "#/components/schemas/PublicMetricsEvent"
         generatedAt: { type: string, format: date-time }
     PublicMetricsEvent:
       type: object
-      required: [kind, txHash, txUrl, block, amountUsdc, at]
+      required: [kind, txHash, txUrl, block, at]
       properties:
         kind: { type: string, enum: [anchored, paid] }
-        txHash: { type: string }
-        txUrl: { type: string }
-        block: { type: ["string", "null"] }
-        amountUsdc:
+        txHash:
           type: ["string", "null"]
-          description: Set for payments only.
+          description: Set for anchors only. A payment's transaction shows its amount, so it is left out.
+        txUrl:
+          type: ["string", "null"]
+          description: Set for anchors only, for the same reason.
+        block: { type: ["string", "null"] }
         at: { type: ["string", "null"], format: date-time }
     ChainStatus:
       type: object

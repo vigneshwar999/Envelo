@@ -8,7 +8,8 @@ import { Anchor, ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 // Real numbers for the Explore page, from GET /api/public/metrics. Chain
 // fields are read live from Arc Mainnet; totals are confirmed mainnet
-// invoices. Every activity row links to its transaction on the explorer.
+// invoices. Anchors link to their transaction on the explorer. Payments don't,
+// and no amount is shown: what a client paid is not ours to publish.
 
 export function usePublicMetrics(enabled = true) {
   return useGetPublicMetrics({
@@ -24,11 +25,14 @@ export function usePublicMetrics(enabled = true) {
 
 const DASH = "—";
 
-export function formatUsd(amount: string | null | undefined): string {
-  if (amount == null) return DASH;
-  const n = Number(amount);
-  if (!Number.isFinite(n)) return DASH;
-  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Stands in for an amount we don't publish. */
+export function HiddenAmount() {
+  return (
+    <>
+      <span aria-hidden="true">*****</span>
+      <span className="sr-only">hidden</span>
+    </>
+  );
 }
 
 function formatCount(n: number | undefined): string {
@@ -116,19 +120,13 @@ export function LiveNetworkStats({ data, isError }: Props) {
 function EventRow({ e }: { e: PublicMetricsEvent }) {
   const paid = e.kind === "paid";
   const when = timeAgo(e.at);
-  const detail = paid
-    ? `${formatUsd(e.amountUsdc).replace("$", "")} USDC`
-    : e.block
-      ? `block #${Number(e.block).toLocaleString("en-US")}`
-      : shortHash(e.txHash);
-  return (
-    <a
-      href={e.txUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center gap-3.5"
-      data-testid={`row-activity-${e.kind}`}
-    >
+  const detail = e.block
+    ? `block #${Number(e.block).toLocaleString("en-US")}`
+    : e.txHash
+      ? shortHash(e.txHash)
+      : DASH;
+  const row = (
+    <>
       <span
         className="vault-soft flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
       >
@@ -143,16 +141,40 @@ function EventRow({ e }: { e: PublicMetricsEvent }) {
           {paid ? "Payment settled" : "Invoice anchored"}
         </p>
         <p className="truncate font-plexmono text-[10px] text-[var(--v-muted)]">
-          {detail}
+          {paid ? (
+            <>
+              <HiddenAmount /> USDC
+            </>
+          ) : (
+            detail
+          )}
           {when ? ` · ${when}` : ""}
         </p>
       </div>
-      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--v-faint)] transition-colors group-hover:text-[var(--v-ink)]" />
+      {e.txUrl && (
+        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--v-faint)] transition-colors group-hover:text-[var(--v-ink)]" />
+      )}
+    </>
+  );
+  const testId = `row-activity-${e.kind}`;
+  return e.txUrl ? (
+    <a
+      href={e.txUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex items-center gap-3.5"
+      data-testid={testId}
+    >
+      {row}
     </a>
+  ) : (
+    <div className="flex items-center gap-3.5" data-testid={testId}>
+      {row}
+    </div>
   );
 }
 
-/** Latest real mainnet anchors and payments, each linked to Arc. */
+/** Latest real mainnet anchors and payments. */
 export function LiveActivity({ data, isError }: Props) {
   const recent = data?.recent ?? [];
   return (
@@ -165,7 +187,7 @@ export function LiveActivity({ data, isError }: Props) {
       </div>
       <div className="space-y-4">
         {recent.map((e) => (
-          <EventRow key={`${e.kind}-${e.txHash}`} e={e} />
+          <EventRow key={`${e.kind}-${e.txHash ?? e.at}`} e={e} />
         ))}
         {data && recent.length === 0 && (
           <p className="text-sm text-[var(--v-muted)]">

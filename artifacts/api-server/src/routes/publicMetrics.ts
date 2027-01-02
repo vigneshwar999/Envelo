@@ -4,7 +4,6 @@ import { db, invoicesTable, usersTable } from "@workspace/db";
 import { GetPublicMetricsResponse } from "@workspace/api-zod";
 import { ARC_MAINNET, mainnetAvailability, type ArcNetwork } from "../chain/networks";
 import { logger } from "../lib/logger";
-import { fmt2 } from "../lib/serializers";
 
 // Public numbers for the Explore page, replacing its old placeholder stats.
 //
@@ -13,11 +12,13 @@ import { fmt2 } from "../lib/serializers";
 //     RPC took to answer, whether the registry address holds code).
 //   - totals and recent activity: Envelo's own records of mainnet invoices,
 //     counted only once Arc confirmed the anchor, without demo/test accounts.
-//     Every recent item carries its Arc transaction link, so anyone can check
-//     it on the explorer. (Arc's RPC refuses log queries across the registry's
+//     Anchors carry their Arc transaction link, so anyone can check them on
+//     the explorer. (Arc's RPC refuses log queries across the registry's
 //     whole lifetime, so a per-request chain scan is not an option.)
-// Nothing private leaves: no invoice ids, numbers, parties or descriptions.
-// Payment amounts are already public in the payment transaction itself.
+// Nothing private leaves: no invoice ids, numbers, parties, descriptions or
+// amounts. Payments are public on Arc, but Envelo doesn't advertise what its
+// clients paid: no amount, no total (with few payments, a total gives each one
+// away) and no link to the payment transaction, which shows the amount.
 
 const CACHE_MS = 60_000;
 const RECENT_LIMIT = 5;
@@ -25,10 +26,9 @@ const CHAIN_TIMEOUT_MS = 4_000;
 
 export type RecentEvent = {
   kind: "anchored" | "paid";
-  txHash: string;
-  txUrl: string;
+  txHash: string | null;
+  txUrl: string | null;
   block: string | null;
-  amountUsdc: string | null;
   at: string | null;
 };
 
@@ -39,7 +39,7 @@ export function txUrl(explorerBaseUrl: string, hash: string): string {
 /** Newest first; items without a time sort last; at most `limit`. */
 export function mergeRecent(
   anchors: { txHash: string | null; block: bigint | null; at: Date | null }[],
-  payments: { txHash: string | null; amountUsdc: string; at: Date | null }[],
+  payments: { at: Date | null }[],
   explorerBaseUrl: string,
   limit = RECENT_LIMIT,
 ): RecentEvent[] {
@@ -51,19 +51,16 @@ export function mergeRecent(
       txHash: a.txHash,
       txUrl: txUrl(explorerBaseUrl, a.txHash),
       block: a.block != null ? a.block.toString() : null,
-      amountUsdc: null,
       at: a.at ? a.at.toISOString() : null,
       t: a.at ? a.at.getTime() : -Infinity,
     });
   }
   for (const p of payments) {
-    if (!p.txHash) continue;
     events.push({
       kind: "paid",
-      txHash: p.txHash,
-      txUrl: txUrl(explorerBaseUrl, p.txHash),
+      txHash: null,
+      txUrl: null,
       block: null,
-      amountUsdc: fmt2(p.amountUsdc),
       at: p.at ? p.at.toISOString() : null,
       t: p.at ? p.at.getTime() : -Infinity,
     });
@@ -114,7 +111,6 @@ async function readTotals(chainId: number) {
     .select({
       anchored: sql<number>`count(*) filter (where ${invoicesTable.anchorStatus} = 'anchored')`.mapWith(Number),
       paid: sql<number>`count(*) filter (where ${invoicesTable.status} = 'paid')`.mapWith(Number),
-      settled: sql<string | null>`sum(${invoicesTable.amountUsdc}) filter (where ${invoicesTable.status} = 'paid')`,
     })
     .from(invoicesTable)
     .innerJoin(usersTable, eq(usersTable.id, invoicesTable.freelancerId))
@@ -127,7 +123,7 @@ async function readTotals(chainId: number) {
     .orderBy(desc(invoicesTable.createdAt))
     .limit(RECENT_LIMIT);
   const payments = await db
-    .select({ txHash: invoicesTable.payTxHash, amountUsdc: invoicesTable.amountUsdc, at: invoicesTable.paidAt })
+    .select({ at: invoicesTable.paidAt })
     .from(invoicesTable)
     .innerJoin(usersTable, eq(usersTable.id, invoicesTable.freelancerId))
     .where(and(real, eq(invoicesTable.status, "paid"), isNotNull(invoicesTable.payTxHash)))
@@ -137,7 +133,6 @@ async function readTotals(chainId: number) {
     totals: {
       invoicesAnchored: counts?.anchored ?? 0,
       invoicesPaid: counts?.paid ?? 0,
-      usdcSettled: fmt2(counts?.settled ?? "0"),
     },
     anchors,
     payments,

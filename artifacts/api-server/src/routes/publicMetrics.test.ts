@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GetPublicMetricsResponse } from "@workspace/api-zod";
 import { cached, mergeRecent, readChain, txUrl } from "./publicMetrics";
 
 const EXPLORER = "https://explorer.arc.io/";
@@ -11,34 +12,52 @@ describe("recent activity", () => {
         { txHash: "0xa1", block: 10n, at: at("2026-12-01T10:00:00Z") },
         { txHash: "0xa2", block: 20n, at: at("2026-12-03T10:00:00Z") },
       ],
-      [{ txHash: "0xp1", amountUsdc: "12.5", at: at("2026-12-02T10:00:00Z") }],
+      [{ at: at("2026-12-02T10:00:00Z") }],
       EXPLORER,
       2,
     );
-    expect(recent.map((e) => e.txHash)).toEqual(["0xa2", "0xp1"]);
-    expect(recent[0]).toMatchObject({ kind: "anchored", block: "20", amountUsdc: null });
-    expect(recent[1]).toMatchObject({ kind: "paid", amountUsdc: "12.50", block: null });
+    expect(recent.map((e) => e.kind)).toEqual(["anchored", "paid"]);
+    expect(recent[0]).toMatchObject({ txHash: "0xa2", block: "20" });
   });
 
-  it("links every item to its Arc transaction", () => {
+  it("never says what a payment was worth, or links to where it can be read", () => {
+    const row = { at: at("2026-12-02T10:00:00Z"), txHash: "0xpay", amountUsdc: "12.5" };
+    expect(mergeRecent([], [row], EXPLORER)).toEqual([
+      { kind: "paid", txHash: null, txUrl: null, block: null, at: "2026-12-02T10:00:00.000Z" },
+    ]);
+  });
+
+  it("drops an amount from the public reply even if one gets that far", () => {
+    const reply = GetPublicMetricsResponse.parse({
+      network: {
+        name: "Arc Mainnet", chainId: 5042, explorerBaseUrl: EXPLORER,
+        registryAddress: null, registryUrl: null, mainnetEnabled: true,
+      },
+      chain: { reachable: true, latestBlock: "1", rpcLatencyMs: 1, registryDeployed: true },
+      totals: { invoicesAnchored: 2, invoicesPaid: 1, usdcSettled: "12.50" },
+      recent: [{ kind: "paid", txHash: null, txUrl: null, block: null, amountUsdc: "12.50", at: null }],
+      generatedAt: "2026-12-02T10:00:00.000Z",
+    });
+    expect(JSON.stringify(reply)).not.toMatch(/12\.5|settled|amount/i);
+  });
+
+  it("links every anchor to its Arc transaction", () => {
     const [e] = mergeRecent([{ txHash: "0xabc", block: 1n, at: null }], [], EXPLORER);
     expect(e!.txUrl).toBe("https://explorer.arc.io/tx/0xabc");
     expect(txUrl("https://explorer.arc.io", "0x1")).toBe("https://explorer.arc.io/tx/0x1");
   });
 
-  it("skips rows without a transaction hash", () => {
-    expect(
-      mergeRecent([{ txHash: null, block: 1n, at: null }], [{ txHash: null, amountUsdc: "1", at: null }], EXPLORER),
-    ).toEqual([]);
+  it("skips anchors without a transaction hash", () => {
+    expect(mergeRecent([{ txHash: null, block: 1n, at: null }], [], EXPLORER)).toEqual([]);
   });
 
   it("puts items without a time last", () => {
     const recent = mergeRecent(
       [{ txHash: "0xold", block: 1n, at: null }],
-      [{ txHash: "0xnew", amountUsdc: "1", at: at("2026-12-01T00:00:00Z") }],
+      [{ at: at("2026-12-01T00:00:00Z") }],
       EXPLORER,
     );
-    expect(recent.map((e) => e.txHash)).toEqual(["0xnew", "0xold"]);
+    expect(recent.map((e) => e.kind)).toEqual(["paid", "anchored"]);
   });
 });
 
