@@ -17,9 +17,9 @@ export const invoicesTable = pgTable("invoices", {
   freelancerId: text("freelancer_id")
     .notNull()
     .references(() => usersTable.id),
-  clientId: text("client_id")
-    .notNull()
-    .references(() => usersTable.id),
+  // Null on an invoice sent by link: the client needs no account, and Envelo
+  // is never told who they are (see invoiceLinks.ts).
+  clientId: text("client_id").references(() => usersTable.id),
   amountUsdc: numeric("amount_usdc", { precision: 20, scale: 2 }).notNull(),
   dueDate: text("due_date"),
   // awaiting_payment | paid

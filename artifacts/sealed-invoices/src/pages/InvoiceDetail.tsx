@@ -4,10 +4,10 @@ import { useMe } from '@/context/UserContext';
 import { 
   useGetInvoice, useGetEnvelope, useListInvoiceEvents, usePayInvoice, 
   useVerifyInvoice, useGetChainStatus, useListGrants, useCreateGrant, useRevokeGrant,
-  useListUsers, useRewrapInvoiceKey, InvoiceEvent,
+  useListUsers, useRewrapInvoiceKey, useGetInvoiceLink, InvoiceEvent,
   getGetInvoiceQueryKey, getGetEnvelopeQueryKey, getListInvoiceEventsQueryKey,
   getListGrantsQueryKey, getListInvoicesQueryKey, getGetDashboardSummaryQueryKey,
-  getListUsersQueryKey, driveInvoiceAnchor, getPayPreview,
+  getListUsersQueryKey, getGetInvoiceLinkQueryKey, driveInvoiceAnchor, getPayPreview,
 } from '@workspace/api-client-react';
 import { openEnvelope, computeFingerprint, InvoiceDocument, rewrapKeyForUser, buildInvoiceCopyFile } from '@/lib/crypto';
 import { buildCopyPayment, ethCallVia, type CopyPaymentResult } from '@/lib/copyPayment';
@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { RestoreKeyDialog } from '@/components/keys/RestoreKeyDialog';
 import { BackupReminderBanner } from '@/components/keys/BackupReminderBanner';
 import { PayApprovalDialog } from '@/components/invoices/PayApprovalDialog';
+import { EnveloLinkCard } from '@/components/invoices/EnveloLink';
 import { PayFromBasePanel, forgetBridge } from '@/components/invoices/PayFromBasePanel';
 import { BASE_FOR_ARC } from '@/lib/cctp';
 import { loadPendingBridge } from '@/lib/bridgeFlow';
@@ -140,7 +141,16 @@ export function InvoiceDetail() {
   // other party's copy is gone (I am the one who can bring them back).
   const myCopyLocked = invoice?.myCopyLocked === true;
   const counterpartyNeedsRekey = invoice?.counterpartyNeedsRekey === true;
-  const otherPartyName = !invoice || !me
+  // Sent by link: no client account, and only the sealed details name them.
+  const byLink = !!invoice && invoice.clientId === null;
+  const clientName = byLink
+    ? (document?.clientName || (isOwner ? 'your client' : 'the client'))
+    : invoice?.clientName;
+  const { data: linkState } = useGetInvoiceLink(id, {
+    query: { enabled: byLink && isOwner, queryKey: getGetInvoiceLinkQueryKey(id) },
+  });
+  const linkOpened = !!linkState?.link?.openedAt;
+  const otherPartyName = !invoice || !me || byLink
     ? 'the other party'
     : invoice.freelancerId === me.id
       ? invoice.clientName
@@ -454,7 +464,7 @@ export function InvoiceDetail() {
           <div className="flex items-start justify-between gap-4">
             <h1 id="invoice-heading" className="vault-eyebrow leading-relaxed">
               Invoice {invoice.invoiceNumber}
-              <span className="hidden sm:inline"> · billed to {invoice.clientName}</span>
+              <span className="hidden sm:inline"> · {byLink ? 'sent by link' : `billed to ${invoice.clientName}`}</span>
             </h1>
             <span
               className={statusPillClass(paid)}
@@ -509,7 +519,9 @@ export function InvoiceDetail() {
               ) : myCopyLocked ? (
                 <>
                   <p className="text-[var(--v-ink2)]">Sealed for a key you no longer have</p>
-                  <p className="mt-0.5 text-[12.5px] text-[var(--v-muted)]">Ask {otherPartyName} to re-share it. Details below.</p>
+                  <p className="mt-0.5 text-[12.5px] text-[var(--v-muted)]">
+                    {byLink ? 'The link you sent still opens it. Details below.' : `Ask ${otherPartyName} to re-share it. Details below.`}
+                  </p>
                 </>
               ) : envelopeError ? (
                 <>
@@ -531,7 +543,7 @@ export function InvoiceDetail() {
                 <>
                   <p className="text-[var(--v-ink2)]">Line items and notes are sealed</p>
                   <p className="mt-0.5 text-[12.5px] text-[var(--v-muted)]">
-                    Only {invoice.freelancerName} and {invoice.clientName} can open them.
+                    Only {invoice.freelancerName} and {byLink ? 'people with the link' : invoice.clientName} can open them.
                   </p>
                 </>
               )}
@@ -576,7 +588,7 @@ export function InvoiceDetail() {
                 href={invoice.payTxHash ? `${explorerBaseUrl}/tx/${invoice.payTxHash}` : undefined}
               />
             ) : (
-              <ProofChip label="Paid" detail={isClient ? 'waiting for you' : `waiting for ${invoice.clientName}`} />
+              <ProofChip label="Paid" detail={isClient ? 'waiting for you' : byLink ? 'not paid yet' : `waiting for ${clientName}`} />
             )}
           </div>
         </section>
@@ -590,11 +602,21 @@ export function InvoiceDetail() {
               <StatusTile icon={<KeyRound className="h-8 w-8 text-[var(--v-warn)]" />} />
               <h2 className="mt-4 font-serif text-xl font-semibold">Sealed for a key you no longer have</h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--v-muted)]">
+                {byLink ? (
+                  <>
+                    This invoice was sealed for your previous key, and a reset can&apos;t bring that key back. You sent it by
+                    link, so no other account holds a copy to re-share. If you still have the link, open that to read it.
+                    Payment and the onchain record are not affected.
+                  </>
+                ) : (
+                <>
                 This envelope was sealed for your previous key, and a reset cannot bring
                 that key back. Ask <span className="font-medium text-[var(--v-ink)]">{otherPartyName}</span> to
                 open this invoice and press <span className="font-medium text-[var(--v-ink)]">Re-share</span> -
                 their copy still works, and the envelope opens here again right after.
                 Payment and the onchain record are not affected.
+                </>
+                )}
               </p>
             </section>
           )}
@@ -911,13 +933,24 @@ export function InvoiceDetail() {
           {!paid && !isClient && (
             <section className="vault-card p-7 text-center" data-testid="panel-awaiting-client">
               <StatusTile icon={<Clock className="h-9 w-9" />} />
-              <h2 className="mt-4 font-serif text-[22px] font-semibold">Waiting for {invoice.clientName}</h2>
+              <h2 className="mt-4 font-serif text-[22px] font-semibold [overflow-wrap:anywhere]">Waiting for {clientName}</h2>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--v-muted)]">
-                {live
+                {linkOpened
+                  ? "The link was opened. It isn't paid yet."
+                  : live
                   ? `They pay ${amount} USDC from their own wallet straight to ${isOwner ? 'yours' : `${invoice.freelancerName}'s`}. It shows here once it confirms on Arc.`
                   : `They pay ${amount} test USDC from their built-in wallet. It shows here once it confirms.`}
               </p>
             </section>
+          )}
+
+          {byLink && isOwner && me && (
+            <EnveloLinkCard
+              invoiceId={id}
+              userId={me.id}
+              wrappedKey={envelope?.wrappedKey}
+              keyReady={keyStatus === 'ready' && !myCopyLocked}
+            />
           )}
 
           {/* Re-share panel - shown to the party whose copy still works when

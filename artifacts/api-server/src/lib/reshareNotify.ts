@@ -97,7 +97,7 @@ export async function notifyCounterpartiesOfReset(opts: {
   const countByCounterparty = new Map<string, number>();
   for (const inv of invoices) {
     const otherId = inv.freelancerId === resetterId ? inv.clientId : inv.freelancerId;
-    if (otherId === resetterId) continue;
+    if (otherId === null || otherId === resetterId) continue;
     if (!holders.get(inv.id)?.has(otherId)) continue;
     countByCounterparty.set(otherId, (countByCounterparty.get(otherId) ?? 0) + 1);
   }

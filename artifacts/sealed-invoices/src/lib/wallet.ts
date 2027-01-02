@@ -43,6 +43,8 @@ export function publicRpcUrlFor(chainId: number): string | null {
 
 interface Eip1193Provider {
   request: (args: { method: string; params?: unknown[] | object }) => Promise<unknown>;
+  on?: (event: string, listener: (value: unknown) => void) => void;
+  removeListener?: (event: string, listener: (value: unknown) => void) => void;
   isMetaMask?: boolean;
 }
 
@@ -297,6 +299,27 @@ export async function signTextWithOneOf(
     );
   }
   return { address: account, signature };
+}
+
+/** Calls back when the user picks another account. Returns how to stop. */
+export function onAccountChanged(listener: (account: string | null) => void): () => void {
+  const provider = typeof window === 'undefined' ? undefined : window.ethereum;
+  const changed = (value: unknown) => listener(asAccounts(value)[0] ?? null);
+  provider?.on?.('accountsChanged', changed);
+  return () => provider?.removeListener?.('accountsChanged', changed);
+}
+
+/** USDC held on Arc, in its 18-decimal units, read from the public RPC. */
+export async function usdcBalanceOf(account: string, rpcUrl: string): Promise<bigint> {
+  const res = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getBalance', params: [account, 'latest'] }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  const body = (await res.json()) as { result?: unknown };
+  if (typeof body.result !== 'string' || !/^0x[0-9a-fA-F]+$/.test(body.result)) throw new Error('No balance returned');
+  return BigInt(body.result);
 }
 
 /** The connected account without opening a prompt, or null. */

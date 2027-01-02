@@ -457,8 +457,13 @@ export interface Invoice {
   status: InvoiceStatus;
   amountUsdc: string;
   freelancerId: string;
-  clientId: string;
+  /**
+     * Null on an invoice sent by link. Envelo is never told who that client is.
+     * @nullable
+     */
+  clientId: string | null;
   freelancerName: string;
+  /** The client's display name, or "By link" when clientId is null. */
   clientName: string;
   /** @nullable */
   dueDate?: string | null;
@@ -630,6 +635,205 @@ export interface InviteClaimInput {
 
 export interface InviteClaimResult {
   invoiceId: string;
+}
+
+export interface LinkInvoiceInput {
+  invoiceNumber: string;
+  /** Decimal amount as a string, e.g. "125.50" */
+  amountUsdc: string;
+  /** @nullable */
+  dueDate?: string | null;
+  /** SHA-256 hex of the canonical plaintext document, computed in the browser */
+  fingerprint: string;
+  /** Base64 AES-GCM sealed envelope, encrypted in the browser */
+  ciphertext: string;
+  /** The sender's own RSA-OAEP wrapped copy of the AES key */
+  senderWrappedKey: string;
+  /** Echo of the exact registered key the sender's copy was wrapped for */
+  senderPublicKeyJwk: string;
+  /** The AES key wrapped with the link key (base64 iv + AES-GCM). The link key itself only ever lives in the link's */
+  linkWrappedKey: string;
+  /** The link key sealed with the AES key, so only someone who can open the invoice can see the link again */
+  ownerLinkKey: string;
+  /**
+     * Optional 6-digit PIN. Stored as a salted hash.
+     * @nullable
+     */
+  pin?: string | null;
+}
+
+export interface InvoiceLink {
+  id: string;
+  /**
+     * Null once the link is off
+     * @nullable
+     */
+  ownerLinkKey: string | null;
+  hasPin: boolean;
+  /** Too many wrong PINs. A new PIN unlocks it. */
+  pinLocked: boolean;
+  /** @nullable */
+  openedAt: string | null;
+  /** @nullable */
+  turnedOffAt: string | null;
+  createdAt: string;
+}
+
+export interface LinkInvoiceResult {
+  invoice: Invoice;
+  link: InvoiceLink;
+}
+
+export interface InvoiceLinkInput {
+  linkWrappedKey: string;
+  ownerLinkKey: string;
+  /** @nullable */
+  pin?: string | null;
+}
+
+export interface LinkPinInput {
+  /**
+     * The new 6-digit PIN, or null to remove it
+     * @nullable
+     */
+  pin: string | null;
+}
+
+export interface InvoiceLinkResult {
+  link: InvoiceLink | null;
+}
+
+export interface PublicLinkOpenInput {
+  /** @nullable */
+  pin?: string | null;
+  /**
+     * From an earlier right PIN in this browser tab
+     * @nullable
+     */
+  accessToken?: string | null;
+}
+
+export interface PublicLinkAccess {
+  accessToken: string;
+}
+
+export interface PublicLinkOpened {
+  ok: boolean;
+}
+
+export type PublicLinkInvoiceStatus = typeof PublicLinkInvoiceStatus[keyof typeof PublicLinkInvoiceStatus];
+
+
+export const PublicLinkInvoiceStatus = {
+  awaiting_payment: 'awaiting_payment',
+  paid: 'paid',
+} as const;
+
+export type PublicLinkInvoiceAnchorStatus = typeof PublicLinkInvoiceAnchorStatus[keyof typeof PublicLinkInvoiceAnchorStatus];
+
+
+export const PublicLinkInvoiceAnchorStatus = {
+  pending: 'pending',
+  anchored: 'anchored',
+  unavailable: 'unavailable',
+} as const;
+
+/**
+ * What the server knows about the invoice. Title, line items, notes and the client's name are only in the ciphertext.
+ */
+export interface PublicLinkInvoice {
+  id: string;
+  invoiceNumber: string;
+  status: PublicLinkInvoiceStatus;
+  amountUsdc: string;
+  /** @nullable */
+  dueDate: string | null;
+  fingerprint: string;
+  anchorStatus: PublicLinkInvoiceAnchorStatus;
+  /** @nullable */
+  anchorTxHash: string | null;
+  /** @nullable */
+  payTxHash: string | null;
+  /** @nullable */
+  paidAt: string | null;
+  /** @nullable */
+  payerAddress: string | null;
+  /** @nullable */
+  payeeAddress: string | null;
+  chainId: number;
+  networkName: string;
+  explorerBaseUrl: string;
+}
+
+export type PublicLinkState = typeof PublicLinkState[keyof typeof PublicLinkState];
+
+
+export const PublicLinkState = {
+  open: 'open',
+  pin: 'pin',
+  locked: 'locked',
+} as const;
+
+export interface PublicLink {
+  state: PublicLinkState;
+  senderName: string;
+  hasPin: boolean;
+  wrongPin: boolean;
+  /**
+     * PIN tries left before the link locks. Null when no PIN is being asked for.
+     * @nullable
+     */
+  triesLeft: number | null;
+  /** @nullable */
+  accessToken: string | null;
+  /** @nullable */
+  linkWrappedKey: string | null;
+  /** @nullable */
+  ciphertext: string | null;
+  invoice: PublicLinkInvoice | null;
+}
+
+/**
+ * The exact eth_sendTransaction request the client's own wallet must send to pay this invoice - payInvoice(key, committed payee, salt) on the invoice's registry with the invoice amount attached as native USDC. Built by the server from the committed terms; never edit it client-side.
+ */
+export interface ExternalPaymentTransaction {
+  chainId: number;
+  /** The chain id as 0x-hex, ready for wallet_switchEthereumChain. */
+  chainIdHex: string;
+  /** The registry contract address. */
+  to: string;
+  /** ABI-encoded payInvoice calldata. */
+  data: string;
+  /** The invoice amount in native USDC wei (18 decimals), 0x-hex encoded. */
+  value: string;
+}
+
+export interface PublicLinkPayment {
+  invoice: PublicLinkInvoice;
+  transaction: ExternalPaymentTransaction | null;
+  /**
+     * Why it can't be paid right now. Null when it can, or when it is already paid.
+     * @nullable
+     */
+  unavailableReason: string | null;
+}
+
+export interface PublicLinkPaymentInput {
+  accessToken: string;
+  txHash: string;
+}
+
+export type PublicLinkPaymentResultStatus = typeof PublicLinkPaymentResultStatus[keyof typeof PublicLinkPaymentResultStatus];
+
+
+export const PublicLinkPaymentResultStatus = {
+  paid: 'paid',
+  pending: 'pending',
+} as const;
+
+export interface PublicLinkPaymentResult {
+  status: PublicLinkPaymentResultStatus;
+  invoice: PublicLinkInvoice;
 }
 
 export interface GrantInput {
@@ -821,21 +1025,6 @@ export interface PaymentSubmittedResult {
   status: PaymentSubmittedResultStatus;
   invoice: Invoice;
   message: string;
-}
-
-/**
- * The exact eth_sendTransaction request the client's own wallet must send to pay this invoice - payInvoice(key, committed payee, salt) on the invoice's registry with the invoice amount attached as native USDC. Built by the server from the committed terms; never edit it client-side.
- */
-export interface ExternalPaymentTransaction {
-  chainId: number;
-  /** The chain id as 0x-hex, ready for wallet_switchEthereumChain. */
-  chainIdHex: string;
-  /** The registry contract address. */
-  to: string;
-  /** ABI-encoded payInvoice calldata. */
-  data: string;
-  /** The invoice amount in native USDC wei (18 decimals), 0x-hex encoded. */
-  value: string;
 }
 
 export type PayPreviewNetworkKey = typeof PayPreviewNetworkKey[keyof typeof PayPreviewNetworkKey];

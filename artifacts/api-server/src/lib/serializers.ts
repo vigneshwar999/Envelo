@@ -64,7 +64,7 @@ export function toInvoice(
     freelancerId: row.freelancerId,
     clientId: row.clientId,
     freelancerName: names.get(row.freelancerId) ?? "Unknown user",
-    clientName: names.get(row.clientId) ?? "Unknown user",
+    clientName: row.clientId === null ? "By link" : (names.get(row.clientId) ?? "Unknown user"),
     dueDate: row.dueDate,
     fingerprint: row.fingerprint,
     anchorStatus: row.anchorStatus,
@@ -90,10 +90,11 @@ export function toInvoice(
   const otherId =
     access.viewerId === row.freelancerId ? row.clientId : row.freelancerId;
   const holders = access.holdersByInvoice.get(row.id) ?? new Set<string>();
-  const otherJwk = access.publicKeyJwkById.get(otherId) ?? null;
-  // Every invoice starts with a wrapped copy for BOTH parties, so a missing
-  // row always means "deleted by a key reset", never "never existed".
-  const counterpartyNeedsRekey = !holders.has(otherId) && otherJwk !== null;
+  // Every invoice between two accounts starts with a wrapped copy for BOTH, so
+  // a missing row always means "deleted by a key reset", never "never
+  // existed". An invoice sent by link has no second account to restore.
+  const otherJwk = otherId === null ? null : (access.publicKeyJwkById.get(otherId) ?? null);
+  const counterpartyNeedsRekey = otherId !== null && !holders.has(otherId) && otherJwk !== null;
   return {
     ...base,
     myCopyLocked: !holders.has(access.viewerId),

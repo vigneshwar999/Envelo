@@ -537,7 +537,7 @@ export default function InvoiceDetailScreen() {
           </>
         ) : (
           <Text style={styles.bodyText}>
-            Waiting for {invoice.clientName} to pay. The payment will show up here when it
+            Waiting for {invoice.clientId === null ? "your client" : invoice.clientName} to pay. The payment will show up here when it
             lands on {invoice.networkName}.
           </Text>
         )}

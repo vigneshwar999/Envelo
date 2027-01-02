@@ -7,6 +7,7 @@ import { useMe } from '@/context/UserContext';
 import {
   useCreateInvite,
   useCreateInvoice,
+  useCreateLinkInvoice,
   useGetChainStatus,
   useLookupUser,
   getListInvoicesQueryKey,
@@ -15,14 +16,16 @@ import {
   type InvoiceInputNetwork,
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { sealInvoice, sealInvoiceForInvite, getStoredPublicKeyJwk } from '@/lib/crypto';
+import { sealInvoice, sealInvoiceForInvite, sealInvoiceForLink, getStoredPublicKeyJwk } from '@/lib/crypto';
 import { inviteLink } from '@/lib/inviteLinks';
+import { payLink } from '@/lib/invoiceLink';
+import { LinkReady, PinRow, type ReadyLink } from '@/components/invoices/EnveloLink';
 import { InviteLinkCard } from '@/components/invoices/InviteLinkCard';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
-import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Lock, Loader2, Mail, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, FlaskConical, Globe, Link2, Lock, Loader2, Mail, Search, X } from 'lucide-react';
 import { AnchorApprovalDialog } from '@/components/invoices/AnchorApprovalDialog';
 import { Link } from 'wouter';
 import { useTestnetVisibility } from '@/lib/testnetVisibility';
@@ -33,11 +36,18 @@ import { ctaButton, fieldClass, ghostButton, labelClass } from '@/lib/vaultStyle
 
 const invoiceSchema = z.object({
   clientId: z.string().min(1, "Client is required"),
+  clientName: z.string(),
   title: z.string().min(1, "Title is required"),
   invoiceNumber: z.string().min(1, "Invoice number is required"),
   description: z.string().min(1, "Description is required"),
   amountUsdc: z.string().regex(/^\d+(\.\d{1,2})?$/, "Must be a valid decimal amount (e.g. 1500.00)"),
   notes: z.string().optional(),
+});
+
+// By link there is no account to look up, only a name for the invoice itself.
+const linkInvoiceSchema = invoiceSchema.extend({
+  clientId: z.string(),
+  clientName: z.string().trim().min(1, "Client name is required").max(80, "Keep it under 80 characters"),
 });
 
 type InvoiceFormValues = z.infer<typeof invoiceSchema>;
@@ -101,11 +111,21 @@ export function NewInvoice() {
   const liveSelected = mainnetEnabled && (network === 'mainnet' || !showTestnet);
   const payoutMissing = liveSelected && !me?.payoutAddress;
 
+  // Link first. A link needs Arc Mainnet: testnet invoices are paid from the
+  // wallet inside an Envelo account, and a client with a link has none.
+  const [sendWith, setSendWith] = useState<'link' | 'email'>('link');
+  const linkPossible = !chainStatus.data || liveSelected;
+  const byLink = sendWith === 'link' && linkPossible;
+  const [pin, setPin] = useState<string | null>(null);
+  const [readyLink, setReadyLink] = useState<ReadyLink | null>(null);
+  const createLinkMutation = useCreateLinkInvoice();
+
   const form = useForm<InvoiceFormValues>({
-    resolver: zodResolver(invoiceSchema),
+    resolver: zodResolver(byLink ? linkInvoiceSchema : invoiceSchema),
     defaultValues: {
       invoiceNumber: `INV-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`,
       clientId: '',
+      clientName: '',
       title: 'Consulting Services',
       description: 'Web development services',
       amountUsdc: '1500.00',
@@ -167,6 +187,12 @@ export function NewInvoice() {
     form.setValue('clientId', INVITE_CLIENT, { shouldValidate: true });
   };
 
+  const pickSendWith = (way: 'link' | 'email') => {
+    setSendWith(way);
+    setSealError(null);
+    form.clearErrors();
+  };
+
   const clearClient = () => {
     setResolvedClient(null);
     setInviteEmail(null);
@@ -179,6 +205,11 @@ export function NewInvoice() {
   // Runs after zod validation passes: hold the values and ask for approval.
   const requestApproval = (data: InvoiceFormValues) => {
     setSealError(null);
+    if (byLink) {
+      setPendingValues(data);
+      setApprovalOpen(true);
+      return;
+    }
     if (inviteEmail && data.clientId === INVITE_CLIENT) {
       // Nothing is written to Arc now (the anchor happens when they open
       // the link), so there is no transaction to approve yet.
@@ -200,6 +231,17 @@ export function NewInvoice() {
 
     setIsSealing(true);
     setSealError(null);
+    if (byLink) {
+      try {
+        await sealAsLink(data);
+      } catch (err: any) {
+        setSealError(err?.data?.error || err?.message || 'The link could not be made.');
+        sealingRef.current = false;
+      } finally {
+        setIsSealing(false);
+      }
+      return;
+    }
     if (inviteEmail && data.clientId === INVITE_CLIENT) {
       try {
         await sealAsInvite(data, inviteEmail);
@@ -321,10 +363,70 @@ export function NewInvoice() {
     setSentInvite({ link: inviteLink(invite.id, sealed.claimKey), email });
   };
 
+  // By link: sealed for yourself and for whoever holds the link. The link key
+  // is made here and goes into the link only, and the invoice is recorded on
+  // Arc straight away.
+  const sealAsLink = async (data: InvoiceFormValues) => {
+    if (!me) return;
+    const ownJwk = getStoredPublicKeyJwk(me.id);
+    if (!ownJwk) {
+      throw new Error("This browser doesn't hold your encryption key. Sign out and back in to set it up.");
+    }
+    const clientName = data.clientName.trim();
+    const document = {
+      invoiceNumber: data.invoiceNumber,
+      title: data.title,
+      freelancerName: me.displayName,
+      clientName,
+      lineItems: [{ description: data.description, quantity: 1, unitPriceUsdc: data.amountUsdc }],
+      notes: data.notes || '',
+      issueDate: new Date().toISOString(),
+      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      amountUsdc: data.amountUsdc,
+    };
+    const sealed = await sealInvoiceForLink(document, { userId: me.id, publicKeyJwk: ownJwk });
+    const { invoice, link } = await createLinkMutation.mutateAsync({
+      data: {
+        invoiceNumber: data.invoiceNumber,
+        amountUsdc: data.amountUsdc,
+        dueDate: document.dueDate,
+        fingerprint: sealed.fingerprint,
+        ciphertext: sealed.ciphertext,
+        senderWrappedKey: sealed.wrappedKeys[0]!.wrappedKey,
+        senderPublicKeyJwk: ownJwk,
+        linkWrappedKey: sealed.linkWrappedKey,
+        ownerLinkKey: sealed.ownerLinkKey,
+        pin,
+      },
+    });
+    queryClient.invalidateQueries({ queryKey: getListInvoicesQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetDashboardSummaryQueryKey() });
+    setReadyLink({
+      invoiceId: invoice.id,
+      link: payLink(link.id, sealed.linkKey),
+      pin,
+      clientName,
+      anchored: invoice.anchorStatus === 'anchored',
+    });
+    window.scrollTo({ top: 0 });
+  };
+
   const values = form.watch();
   const amountPreview = /^\d+(\.\d{1,2})?$/.test(values.amountUsdc ?? '') ? formatUsdc(values.amountUsdc) : '0.00';
-  const clientLabel = resolvedClient?.displayName ?? inviteEmail ?? 'your client';
-  const busy = isSealing || createInvoiceMutation.isPending || createInviteMutation.isPending;
+  const clientLabel = byLink
+    ? values.clientName?.trim() || 'your client'
+    : (resolvedClient?.displayName ?? inviteEmail ?? 'your client');
+  const busy =
+    isSealing || createInvoiceMutation.isPending || createInviteMutation.isPending || createLinkMutation.isPending;
+
+  if (readyLink) {
+    return (
+      <div className="relative z-10 mx-auto w-full max-w-[560px] pb-20 font-plex animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <VaultBackground />
+        <LinkReady ready={readyLink} />
+      </div>
+    );
+  }
 
   if (sentInvite) {
     return (
@@ -356,7 +458,7 @@ export function NewInvoice() {
             <p className="vault-eyebrow lg:hidden">New invoice</p>
             <h1 id="new-invoice-heading" className="mt-3 font-serif text-[30px] font-semibold leading-[1.12] tracking-[-0.01em] sm:text-[34px] lg:mt-0 lg:text-[28px]">
               New sealed invoice
-              <span className="block vault-accent">for your client's eyes only.</span>
+              <span className="block vault-accent">{byLink ? 'behind one private link.' : "for your client's eyes only."}</span>
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--v-muted)] lg:hidden">
               The invoice body is encrypted in your browser before it is saved.
@@ -409,6 +511,31 @@ export function NewInvoice() {
                 </div>
               )}
 
+              {(mainnetEnabled || !chainStatus.data) && (
+                <div
+                  className="space-y-2.5 lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2 lg:space-y-0"
+                  role="group"
+                  aria-labelledby="send-with-label"
+                >
+                  <p id="send-with-label" className={`${labelClass} shrink-0`}>Send with</p>
+                  <div className="vault-tabs grid grid-cols-2 gap-1 rounded-xl p-1 text-[13px] font-medium lg:w-[210px] lg:shrink-0">
+                    <SendTab active={byLink} disabled={!linkPossible || busy} onSelect={() => pickSendWith('link')} testId="tab-send-link">
+                      <Link2 className="h-4 w-4" /> Link
+                    </SendTab>
+                    <SendTab active={!byLink} disabled={busy} onSelect={() => pickSendWith('email')} testId="tab-send-email">
+                      <Mail className="h-4 w-4" /> Email
+                    </SendTab>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--v-muted)]" data-testid="text-send-with">
+                    {!linkPossible
+                      ? 'Links work on Arc Mainnet only.'
+                      : byLink
+                        ? 'Your client opens it and pays, no account.'
+                        : 'Your client opens it in their Envelo account.'}
+                  </p>
+                </div>
+              )}
+
               <div className="grid gap-5 sm:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -424,7 +551,30 @@ export function NewInvoice() {
                   )}
                 />
 
+                {byLink ? (
                 <FormField
+                  key="client-name"
+                  control={form.control}
+                  name="clientName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClass}>Client Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          placeholder="Who it's for"
+                          autoComplete="off"
+                          className={`${fieldClass} lg:h-10`}
+                          data-testid="input-client-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                ) : (
+                <FormField
+                  key="client-account"
                   control={form.control}
                   name="clientId"
                   render={() => (
@@ -514,9 +664,10 @@ export function NewInvoice() {
                     </FormItem>
                   )}
                 />
+                )}
               </div>
 
-              {offerInvite && !inviteEmail && (
+              {!byLink && offerInvite && !inviteEmail && (
                 <div
                   className="vault-soft -mt-2 flex flex-col gap-3 rounded-xl px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between lg:-mt-3 lg:py-2"
                   data-testid="text-client-invite-offer"
@@ -619,8 +770,12 @@ export function NewInvoice() {
               </p>
 
               <ol className="mt-6 space-y-3 border-t border-[var(--v-line)] pt-5 text-sm lg:mt-5 lg:space-y-2.5 lg:pt-4">
-                <Step n={1} title="Sealed in this browser">Only you and {clientLabel} can open the details.</Step>
-                {inviteEmail ? (
+                <Step n={1} title="Sealed in this browser">
+                  {byLink ? "Anyone with the link can read the details. Envelo can't." : <>Only you and {clientLabel} can open the details.</>}
+                </Step>
+                {byLink ? (
+                  <Step n={2} title="Recorded on Arc">A fingerprint goes onchain now. Envelo pays the fee.</Step>
+                ) : inviteEmail ? (
                   <Step n={2} title="Anchored on Arc when they open it">
                     You get a private link to send them. When they sign up and open it, the fingerprint goes onchain.{' '}
                     {liveSelected ? 'Envelo pays the anchor fee.' : 'Your wallet pays the Arc fee then.'}
@@ -629,7 +784,7 @@ export function NewInvoice() {
                   <Step n={2} title="Anchored on Arc">A fingerprint goes onchain as proof. {liveSelected ? 'Envelo pays the anchor fee.' : 'You approve the Arc fee.'}</Step>
                 )}
                 <Step n={3} title="Paid wallet to wallet">
-                  {clientLabel === 'your client' ? 'Your client pays' : `${clientLabel} pays`} in USDC, straight to{' '}
+                  {byLink ? 'In' : clientLabel === 'your client' ? 'Your client pays in' : `${clientLabel} pays in`} USDC, straight to{' '}
                   {liveSelected && me?.payoutAddress ? (
                     <span className="font-plexmono">{shortHash(me.payoutAddress)}</span>
                   ) : (
@@ -639,8 +794,15 @@ export function NewInvoice() {
                 </Step>
               </ol>
 
+              {byLink && (
+                <div className="mt-4">
+                  <PinRow pin={pin} onChange={setPin} disabled={busy} />
+                </div>
+              )}
+
               {sealError && (
                 <div
+                  role="alert"
                   className="mt-5 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive"
                   data-testid="text-seal-error"
                 >
@@ -653,16 +815,16 @@ export function NewInvoice() {
                 type="submit"
                 disabled={busy || !me || payoutMissing}
                 data-testid="button-seal-send"
-                className={`${ctaButton} mt-6 h-12 w-full text-[15px] lg:mt-5`}
+                className={`${ctaButton} h-12 w-full text-[15px] ${byLink ? 'mt-3' : 'mt-6 lg:mt-5'}`}
               >
                 {busy ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    {inviteEmail ? 'Sealing...' : 'Sealing and anchoring...'}
+                    {byLink ? 'Sealing and recording...' : inviteEmail ? 'Sealing...' : 'Sealing and anchoring...'}
                   </>
                 ) : (
                   <>
-                    <Lock className="h-4 w-4" /> {inviteEmail ? 'Seal & make link' : 'Seal & Send'}
+                    <Lock className="h-4 w-4" /> {byLink || inviteEmail ? 'Seal & make link' : 'Seal & Send'}
                   </>
                 )}
               </button>
@@ -683,6 +845,29 @@ export function NewInvoice() {
         />
       </Form>
     </div>
+  );
+}
+
+function SendTab({ active, disabled, onSelect, testId, children }: {
+  active: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      disabled={disabled}
+      aria-pressed={active}
+      data-testid={testId}
+      className={`flex h-10 items-center justify-center gap-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed lg:h-8 ${
+        active ? 'vault-cta' : 'text-[var(--v-muted)] hover:text-[var(--v-ink)] disabled:opacity-55'
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 

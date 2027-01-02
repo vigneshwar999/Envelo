@@ -18,7 +18,7 @@ import {
   toBytes,
   type Hex,
 } from 'viem';
-import { checkPaymentRequest, usdcToWei, type PaymentRequestToCheck } from './paymentGuard';
+import { OFFICIAL_REGISTRIES, checkPaymentRequest, usdcToWei, type PaymentRequestToCheck } from './paymentGuard';
 
 const BYTES32 = { type: 'bytes32' } as const;
 
@@ -122,6 +122,33 @@ export function ethCallVia(rpcUrl: string, timeoutMs = 8_000): EthCall {
     }
     return body.result as Hex;
   };
+}
+
+/**
+ * Is the opened invoice the one recorded on Arc? Asked from this browser, so
+ * the answer doesn't rest on Envelo's server. Throws when Arc can't be
+ * reached or doesn't show the record yet.
+ */
+export async function matchesArcRecord(
+  input: { invoiceId: string; chainId: number; fingerprint: string },
+  call: EthCall,
+): Promise<boolean> {
+  const registry = OFFICIAL_REGISTRIES[input.chainId];
+  if (!registry) throw new Error('Not an Arc network Envelo uses');
+  const [fingerprint, anchoredAt] = decodeFunctionResult({
+    abi: COPY_REGISTRY_ABI,
+    functionName: 'getAnchor',
+    data: await call(
+      registry,
+      encodeFunctionData({
+        abi: COPY_REGISTRY_ABI,
+        functionName: 'getAnchor',
+        args: [keccak256(toBytes(input.invoiceId))],
+      }),
+    ),
+  });
+  if (anchoredAt === 0n) throw new Error('Not on Arc yet');
+  return fingerprint === `0x${input.fingerprint.toLowerCase()}`;
 }
 
 /**

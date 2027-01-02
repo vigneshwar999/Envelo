@@ -13,7 +13,9 @@ import dbKeepAliveRouter from "./dbKeepAlive";
 import publicMetricsRouter from "./publicMetrics";
 import publicInvitesRouter from "./publicInvites";
 import publicCheckRouter from "./publicCheck";
+import publicLinksRouter from "./publicLinks";
 import checkRouter from "./check";
+import linksRouter from "./links";
 import invitesRouter from "./invites";
 import { requireAuth } from "../middlewares/requireAuth";
 
@@ -36,9 +38,12 @@ router.use(publicMetricsRouter);
 router.use(publicInvitesRouter);
 // Payment pages, opened by link without an account: ciphertext only.
 router.use(publicCheckRouter);
+// Invoices opened and paid by link, without an account.
+router.use(publicLinksRouter);
 router.use(requireAuth);
 router.use(usersRouter);
 router.use(payoutChangeRouter);
+router.use(linksRouter);
 router.use(invoicesRouter);
 router.use(grantsRouter);
 router.use(invitesRouter);

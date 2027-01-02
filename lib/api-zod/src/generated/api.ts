@@ -407,9 +407,9 @@ export const ListInvoicesResponseItem = zod.object({
   "status": zod.enum(['awaiting_payment', 'paid']),
   "amountUsdc": zod.string(),
   "freelancerId": zod.string(),
-  "clientId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
   "freelancerName": zod.string(),
-  "clientName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
   "dueDate": zod.string().nullish(),
   "fingerprint": zod.string(),
   "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
@@ -457,9 +457,9 @@ export const CreateInvoiceResponse = zod.object({
   "status": zod.enum(['awaiting_payment', 'paid']),
   "amountUsdc": zod.string(),
   "freelancerId": zod.string(),
-  "clientId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
   "freelancerName": zod.string(),
-  "clientName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
   "dueDate": zod.string().nullish(),
   "fingerprint": zod.string(),
   "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
@@ -494,9 +494,9 @@ export const GetInvoiceResponse = zod.object({
   "status": zod.enum(['awaiting_payment', 'paid']),
   "amountUsdc": zod.string(),
   "freelancerId": zod.string(),
-  "clientId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
   "freelancerName": zod.string(),
-  "clientName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
   "dueDate": zod.string().nullish(),
   "fingerprint": zod.string(),
   "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
@@ -531,9 +531,9 @@ export const PayInvoiceResponse = zod.object({
   "status": zod.enum(['awaiting_payment', 'paid']),
   "amountUsdc": zod.string(),
   "freelancerId": zod.string(),
-  "clientId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
   "freelancerName": zod.string(),
-  "clientName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
   "dueDate": zod.string().nullish(),
   "fingerprint": zod.string(),
   "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
@@ -586,9 +586,9 @@ export const PaymentSubmittedResponse = zod.object({
   "status": zod.enum(['awaiting_payment', 'paid']),
   "amountUsdc": zod.string(),
   "freelancerId": zod.string(),
-  "clientId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
   "freelancerName": zod.string(),
-  "clientName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
   "dueDate": zod.string().nullish(),
   "fingerprint": zod.string(),
   "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
@@ -786,9 +786,9 @@ export const RewrapInvoiceKeyResponse = zod.object({
   "status": zod.enum(['awaiting_payment', 'paid']),
   "amountUsdc": zod.string(),
   "freelancerId": zod.string(),
-  "clientId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
   "freelancerName": zod.string(),
-  "clientName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
   "dueDate": zod.string().nullish(),
   "fingerprint": zod.string(),
   "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
@@ -1161,6 +1161,284 @@ export const ClaimInviteBody = zod.object({
 
 export const ClaimInviteResponse = zod.object({
   "invoiceId": zod.string()
+})
+
+
+/**
+ * @summary Seal an invoice and make a private link for it. No client account is involved.
+ */
+export const CreateLinkInvoiceBody = zod.object({
+  "invoiceNumber": zod.string(),
+  "amountUsdc": zod.string().describe('Decimal amount as a string, e.g. \"125.50\"'),
+  "dueDate": zod.string().nullish(),
+  "fingerprint": zod.string().describe('SHA-256 hex of the canonical plaintext document, computed in the browser'),
+  "ciphertext": zod.string().describe('Base64 AES-GCM sealed envelope, encrypted in the browser'),
+  "senderWrappedKey": zod.string().describe('The sender\'s own RSA-OAEP wrapped copy of the AES key'),
+  "senderPublicKeyJwk": zod.string().describe('Echo of the exact registered key the sender\'s copy was wrapped for'),
+  "linkWrappedKey": zod.string().describe('The AES key wrapped with the link key (base64 iv + AES-GCM). The link key itself only ever lives in the link\'s'),
+  "ownerLinkKey": zod.string().describe('The link key sealed with the AES key, so only someone who can open the invoice can see the link again'),
+  "pin": zod.string().nullish().describe('Optional 6-digit PIN. Stored as a salted hash.')
+})
+
+export const CreateLinkInvoiceResponse = zod.object({
+  "invoice": zod.object({
+  "id": zod.string(),
+  "invoiceNumber": zod.string(),
+  "status": zod.enum(['awaiting_payment', 'paid']),
+  "amountUsdc": zod.string(),
+  "freelancerId": zod.string(),
+  "clientId": zod.string().nullable().describe('Null on an invoice sent by link. Envelo is never told who that client is.'),
+  "freelancerName": zod.string(),
+  "clientName": zod.string().describe('The client\'s display name, or \"By link\" when clientId is null.'),
+  "dueDate": zod.string().nullish(),
+  "fingerprint": zod.string(),
+  "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']).describe('Whether the fingerprint has been recorded on the invoice\'s Arc network yet'),
+  "anchorTxHash": zod.string().nullish(),
+  "payTxHash": zod.string().nullish(),
+  "paidAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "chainId": zod.number().describe('The Arc chain this invoice lives on - 5042002 (Arc Testnet sandbox) or 5042 (Arc Mainnet). Fixed at creation.'),
+  "network": zod.enum(['testnet', 'mainnet']),
+  "networkName": zod.string().describe('Human name of the network, e.g. \"Arc Testnet\" or \"Arc Mainnet\".'),
+  "networkMode": zod.enum(['sandbox', 'live']).describe('sandbox = test USDC and built-in wallets; live = real USDC, the client pays from their own wallet.'),
+  "explorerBaseUrl": zod.string().describe('Block explorer for THIS invoice\'s network - build tx links from here, never from a global constant.'),
+  "paymentMode": zod.enum(['custodial', 'external']).describe('How this invoice is normally paid - \"custodial\" from the client\'s built-in sandbox wallet (server-signed), \"external\" from the client\'s own wallet in the browser (live invoices, verified by the server).'),
+  "payeeAddress": zod.string().nullish().describe('The wallet the payment must reach, fixed when the invoice was created and committed in its onchain anchor. Null only on invoices created before payment commitments existed.'),
+  "payerAddress": zod.string().nullish().describe('The wallet that paid, straight from the registry\'s InvoicePaid event. Null until paid.'),
+  "myCopyLocked": zod.boolean().optional().describe('Only set for the two parties on the invoice: true when the signed-in user\'s own wrapped copy of the envelope key no longer exists (they reset their key), so this envelope will not open for them until the other party re-shares it.'),
+  "counterpartyNeedsRekey": zod.boolean().optional().describe('Only set for the two parties on the invoice: true when the OTHER party lost access by resetting their key and has registered a new one - the signed-in user can restore their access with a one-click re-share (re-wrap in the browser).'),
+  "counterpartyPublicKeyJwk": zod.string().nullish().describe('The other party\'s CURRENT public key JWK, present exactly when counterpartyNeedsRekey is true, so the client can re-wrap without a directory lookup.')
+}),
+  "link": zod.object({
+  "id": zod.string(),
+  "ownerLinkKey": zod.string().nullable().describe('Null once the link is off'),
+  "hasPin": zod.boolean(),
+  "pinLocked": zod.boolean().describe('Too many wrong PINs. A new PIN unlocks it.'),
+  "openedAt": zod.string().nullable(),
+  "turnedOffAt": zod.string().nullable(),
+  "createdAt": zod.string()
+})
+})
+
+
+/**
+ * @summary The sender's own view of the latest link for an invoice
+ */
+export const GetInvoiceLinkParams = zod.object({
+  "invoiceId": zod.coerce.string()
+})
+
+export const GetInvoiceLinkResponse = zod.object({
+  "link": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerLinkKey": zod.string().nullable().describe('Null once the link is off'),
+  "hasPin": zod.boolean(),
+  "pinLocked": zod.boolean().describe('Too many wrong PINs. A new PIN unlocks it.'),
+  "openedAt": zod.string().nullable(),
+  "turnedOffAt": zod.string().nullable(),
+  "createdAt": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Make a new link after the old one was turned off
+ */
+export const ReplaceInvoiceLinkParams = zod.object({
+  "invoiceId": zod.coerce.string()
+})
+
+export const ReplaceInvoiceLinkBody = zod.object({
+  "linkWrappedKey": zod.string(),
+  "ownerLinkKey": zod.string(),
+  "pin": zod.string().nullish()
+})
+
+export const ReplaceInvoiceLinkResponse = zod.object({
+  "link": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerLinkKey": zod.string().nullable().describe('Null once the link is off'),
+  "hasPin": zod.boolean(),
+  "pinLocked": zod.boolean().describe('Too many wrong PINs. A new PIN unlocks it.'),
+  "openedAt": zod.string().nullable(),
+  "turnedOffAt": zod.string().nullable(),
+  "createdAt": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Turn the link off for good. Its copy of the key is deleted.
+ */
+export const TurnOffInvoiceLinkParams = zod.object({
+  "invoiceId": zod.coerce.string()
+})
+
+export const TurnOffInvoiceLinkResponse = zod.object({
+  "link": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerLinkKey": zod.string().nullable().describe('Null once the link is off'),
+  "hasPin": zod.boolean(),
+  "pinLocked": zod.boolean().describe('Too many wrong PINs. A new PIN unlocks it.'),
+  "openedAt": zod.string().nullable(),
+  "turnedOffAt": zod.string().nullable(),
+  "createdAt": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Set a new PIN, or remove it. Also unlocks the link.
+ */
+export const SetInvoiceLinkPinParams = zod.object({
+  "invoiceId": zod.coerce.string()
+})
+
+export const SetInvoiceLinkPinBody = zod.object({
+  "pin": zod.string().nullable().describe('The new 6-digit PIN, or null to remove it')
+})
+
+export const SetInvoiceLinkPinResponse = zod.object({
+  "link": zod.union([zod.object({
+  "id": zod.string(),
+  "ownerLinkKey": zod.string().nullable().describe('Null once the link is off'),
+  "hasPin": zod.boolean(),
+  "pinLocked": zod.boolean().describe('Too many wrong PINs. A new PIN unlocks it.'),
+  "openedAt": zod.string().nullable(),
+  "turnedOffAt": zod.string().nullable(),
+  "createdAt": zod.string()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Load a sealed invoice by link. Until the PIN is right, only the sender's name comes back.
+ */
+export const OpenPublicLinkParams = zod.object({
+  "linkId": zod.coerce.string()
+})
+
+export const OpenPublicLinkBody = zod.object({
+  "pin": zod.string().nullish(),
+  "accessToken": zod.string().nullish().describe('From an earlier right PIN in this browser tab')
+})
+
+export const OpenPublicLinkResponse = zod.object({
+  "state": zod.enum(['open', 'pin', 'locked']),
+  "senderName": zod.string(),
+  "hasPin": zod.boolean(),
+  "wrongPin": zod.boolean(),
+  "triesLeft": zod.number().nullable().describe('PIN tries left before the link locks. Null when no PIN is being asked for.'),
+  "accessToken": zod.string().nullable(),
+  "linkWrappedKey": zod.string().nullable(),
+  "ciphertext": zod.string().nullable(),
+  "invoice": zod.union([zod.object({
+  "id": zod.string(),
+  "invoiceNumber": zod.string(),
+  "status": zod.enum(['awaiting_payment', 'paid']),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullable(),
+  "fingerprint": zod.string(),
+  "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']),
+  "anchorTxHash": zod.string().nullable(),
+  "payTxHash": zod.string().nullable(),
+  "paidAt": zod.string().nullable(),
+  "payerAddress": zod.string().nullable(),
+  "payeeAddress": zod.string().nullable(),
+  "chainId": zod.number(),
+  "networkName": zod.string(),
+  "explorerBaseUrl": zod.string()
+}).describe('What the server knows about the invoice. Title, line items, notes and the client\'s name are only in the ciphertext.'),zod.null()])
+})
+
+
+/**
+ * @summary Say that a browser unlocked the invoice. Only the first time is kept.
+ */
+export const MarkPublicLinkOpenedParams = zod.object({
+  "linkId": zod.coerce.string()
+})
+
+export const MarkPublicLinkOpenedBody = zod.object({
+  "accessToken": zod.string()
+})
+
+export const MarkPublicLinkOpenedResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Where the invoice stands on Arc, and the exact transaction that pays it
+ */
+export const GetPublicLinkPaymentParams = zod.object({
+  "linkId": zod.coerce.string()
+})
+
+export const GetPublicLinkPaymentBody = zod.object({
+  "accessToken": zod.string()
+})
+
+export const GetPublicLinkPaymentResponse = zod.object({
+  "invoice": zod.object({
+  "id": zod.string(),
+  "invoiceNumber": zod.string(),
+  "status": zod.enum(['awaiting_payment', 'paid']),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullable(),
+  "fingerprint": zod.string(),
+  "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']),
+  "anchorTxHash": zod.string().nullable(),
+  "payTxHash": zod.string().nullable(),
+  "paidAt": zod.string().nullable(),
+  "payerAddress": zod.string().nullable(),
+  "payeeAddress": zod.string().nullable(),
+  "chainId": zod.number(),
+  "networkName": zod.string(),
+  "explorerBaseUrl": zod.string()
+}).describe('What the server knows about the invoice. Title, line items, notes and the client\'s name are only in the ciphertext.'),
+  "transaction": zod.union([zod.object({
+  "chainId": zod.number(),
+  "chainIdHex": zod.string().describe('The chain id as 0x-hex, ready for wallet_switchEthereumChain.'),
+  "to": zod.string().describe('The registry contract address.'),
+  "data": zod.string().describe('ABI-encoded payInvoice calldata.'),
+  "value": zod.string().describe('The invoice amount in native USDC wei (18 decimals), 0x-hex encoded.')
+}).describe('The exact eth_sendTransaction request the client\'s own wallet must send to pay this invoice - payInvoice(key, committed payee, salt) on the invoice\'s registry with the invoice amount attached as native USDC. Built by the server from the committed terms; never edit it client-side.'),zod.null()]),
+  "unavailableReason": zod.string().nullable().describe('Why it can\'t be paid right now. Null when it can, or when it is already paid.')
+})
+
+
+/**
+ * @summary Hand over the hash of a payment. It counts only once Arc confirms it.
+ */
+export const SubmitPublicLinkPaymentParams = zod.object({
+  "linkId": zod.coerce.string()
+})
+
+export const SubmitPublicLinkPaymentBody = zod.object({
+  "accessToken": zod.string(),
+  "txHash": zod.string()
+})
+
+export const SubmitPublicLinkPaymentResponse = zod.object({
+  "status": zod.enum(['paid', 'pending']),
+  "invoice": zod.object({
+  "id": zod.string(),
+  "invoiceNumber": zod.string(),
+  "status": zod.enum(['awaiting_payment', 'paid']),
+  "amountUsdc": zod.string(),
+  "dueDate": zod.string().nullable(),
+  "fingerprint": zod.string(),
+  "anchorStatus": zod.enum(['pending', 'anchored', 'unavailable']),
+  "anchorTxHash": zod.string().nullable(),
+  "payTxHash": zod.string().nullable(),
+  "paidAt": zod.string().nullable(),
+  "payerAddress": zod.string().nullable(),
+  "payeeAddress": zod.string().nullable(),
+  "chainId": zod.number(),
+  "networkName": zod.string(),
+  "explorerBaseUrl": zod.string()
+}).describe('What the server knows about the invoice. Title, line items, notes and the client\'s name are only in the ciphertext.')
 })
 
 

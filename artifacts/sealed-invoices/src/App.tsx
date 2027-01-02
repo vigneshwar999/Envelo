@@ -26,6 +26,7 @@ const KeyHandoff = lazy(() => import('@/pages/KeyHandoff'));
 const ClaimInvite = lazy(() => import('@/pages/ClaimInvite'));
 const CheckPage = lazy(() => import('@/pages/CheckPage'));
 const MyCheckPage = lazy(() => import('@/pages/MyCheckPage'));
+const PayLink = lazy(() => import('@/pages/PayLink'));
 const UserProvider = lazy(() =>
   import('@/context/UserContext').then(({ UserProvider: Provider }) => ({
     default: Provider,
@@ -235,6 +236,8 @@ function ShellRoutes() {
           </Route>
           {/* Public: a payment page opens from its link, with or without an account. */}
           <Route path="/check/:id" component={CheckPage} />
+          {/* Public: an Envelo Link opens the invoice and its payment, no account needed. */}
+          <Route path="/pay/:id" component={PayLink} />
           {/* Public: the invite link works signed out (preview) and signed in (claim). */}
           <Route path="/claim/:id" component={ClaimInvite} />
           <Route path="/how-it-works" component={HowItWorks} />

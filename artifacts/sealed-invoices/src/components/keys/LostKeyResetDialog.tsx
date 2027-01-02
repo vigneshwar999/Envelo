@@ -106,6 +106,10 @@ export function LostKeyResetDialog({ open, onOpenChange }: LostKeyResetDialogPro
               <span className="font-medium text-destructive">Re-share</span>. Their copy
               still works.
             </li>
+            <li>
+              Invoices you sent by link can&apos;t come back that way, because no other
+              account holds a copy. The links you already sent keep working.
+            </li>
             <li>Payments, amounts, and onchain records are not affected.</li>
             <li>This cannot be undone.</li>
           </ul>

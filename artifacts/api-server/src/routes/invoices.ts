@@ -32,7 +32,6 @@ import {
   attemptChainSetup,
   anchorFingerprintMatches,
   blockTime,
-  buildExternalPayment,
   confirmExternalPayment,
   decideAffordability,
   defaultPaymentMode,
@@ -44,17 +43,14 @@ import {
   getLegacyContractAddress,
   isArcNetworkKey,
   isRpcConnected,
-  mainnetSwitchedOn,
   networkByKey,
   networkForChainId,
   newPaymentSalt,
   payInvoiceOnChain,
   paymentTermsOf,
   readAnchor,
-  reconcileExternalPayment,
   recordInvoicePaid,
   recordPaymentTx,
-  recoverPaymentTx,
   registryFor,
   resolvePayeeAddress,
   ARC_TESTNET,
@@ -68,6 +64,7 @@ import { notifyClientOfNewInvoice } from "../lib/invoicePush";
 import { insertSealedInvoice } from "../lib/keyBoundInserts";
 import { rewrapForCounterparty, wrappedKeyHolders } from "../lib/keyReset";
 import { payeeHistoryOf } from "../lib/payeeHistory";
+import { namesById, preparePayment, reconcileIfDue } from "../lib/settle";
 import { userIdOf } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -76,11 +73,6 @@ const router: IRouter = Router();
 // transaction is still in flight gets an honest "in progress" answer instead
 // of a second transaction.
 const paymentsInFlight = new Set<string>();
-
-async function namesById(): Promise<Map<string, string>> {
-  const rows = await db.select().from(usersTable);
-  return new Map(rows.map((row) => [row.id, row.displayName]));
-}
 
 router.get("/invoices", async (req, res) => {
   const userId = userIdOf(req);
@@ -263,36 +255,6 @@ router.post("/invoices", async (req, res) => {
   res.status(201).json(CreateInvoiceResponse.parse(toInvoice(invoice, names)));
 });
 
-// A payment sent from the client's own wallet can land while the app is not
-// watching (tab closed before the confirmation call). The chain is the source
-// of truth, so a detail read of an unpaid, anchored, commitment-backed
-// invoice checks the registry - at most once every 15 seconds per invoice. A
-// paid invoice whose transaction could not be found is looked up again, at
-// most once every 5 minutes.
-const reconciledAt = new Map<string, number>();
-async function reconcileIfDue(invoice: InvoiceRow): Promise<InvoiceRow> {
-  const paid = invoice.status === "paid";
-  if ((paid && invoice.payTxHash) || invoice.anchorStatus !== "anchored") return invoice;
-  if (!paymentTermsOf(invoice)) return invoice;
-  const last = reconciledAt.get(invoice.id) ?? 0;
-  if (Date.now() - last < (paid ? 5 * 60_000 : 15_000)) return invoice;
-  reconciledAt.set(invoice.id, Date.now());
-  if (paid) return (await recoverPaymentTx(invoice)) ?? invoice;
-  const settled = await reconcileExternalPayment(invoice);
-  if (!settled) return invoice;
-  const network = networkForChainId(invoice.chainId);
-  const names = await namesById();
-  const updated = await recordInvoicePaid({
-    invoiceId: invoice.id,
-    txHash: settled.txHash,
-    paidAt: settled.paidAt,
-    payerAddress: settled.payerAddress,
-    actorId: invoice.clientId,
-    detail: `${names.get(invoice.clientId) ?? "The client"} paid ${fmt2(invoice.amountUsdc)} USDC to ${names.get(invoice.freelancerId) ?? "the freelancer"} on ${network.name} from their own wallet${settled.payerAddress ? ` (${settled.payerAddress})` : ""}. The registry contract forwarded the money to ${invoice.payeeAddress} in one transaction.`,
-  });
-  return updated ?? invoice;
-}
-
 router.get("/invoices/:invoiceId", async (req, res) => {
   const userId = userIdOf(req);
   const found = await findInvoice(req.params.invoiceId);
@@ -352,7 +314,7 @@ router.post("/invoices/:invoiceId/pay", async (req, res) => {
   }
   const names = await namesById();
   if (userId !== invoice.clientId) {
-    const clientName = names.get(invoice.clientId) ?? "the client";
+    const clientName = names.get(invoice.clientId ?? "") ?? "the client";
     res.status(403).json({
       error: `Only ${clientName} can pay this invoice - it was addressed to them.`,
     });
@@ -509,7 +471,7 @@ router.post("/invoices/:invoiceId/payment-submitted", async (req, res) => {
   const names = await namesById();
   if (userId !== invoice.clientId) {
     res.status(403).json({
-      error: `Only ${names.get(invoice.clientId) ?? "the client"} can report a payment for this invoice.`,
+      error: `Only ${names.get(invoice.clientId ?? "") ?? "the client"} can report a payment for this invoice.`,
     });
     return;
   }
@@ -595,16 +557,8 @@ router.get("/invoices/:invoiceId/pay-preview", async (req, res) => {
     return;
   }
   const network = networkForChainId(invoice.chainId);
-  const connected = await isRpcConnected(network);
-  const anchorState =
-    connected && invoice.anchorStatus === "anchored"
-      ? await readAnchor(invoice.id)
-      : null;
-  const anchorVerified =
-    anchorState !== null &&
-    anchorState.reachable &&
-    anchorState.anchored &&
-    anchorFingerprintMatches(anchorState.fingerprint, invoice.fingerprint);
+  const { connected, anchorVerified, unavailableReason, transaction } =
+    await preparePayment(invoice);
   const registry = registryFor(invoice);
   const contractAddress = anchorVerified
     ? registry.address ?? (await getLegacyContractAddress())
@@ -616,25 +570,6 @@ router.get("/invoices/:invoiceId/pay-preview", async (req, res) => {
   const amountWei = parseUnits(fmt2(invoice.amountUsdc), 18);
   const alreadyPaid = invoice.status === "paid";
   const paymentMode = defaultPaymentMode(network);
-  // The wallet transaction is only handed out when the server would stand
-  // behind it right now: the registry really holds this anchor (a payment
-  // against a missing anchor just reverts and burns the client's gas) and,
-  // on live, the mainnet switch is on. Payments already broadcast still
-  // settle through payment-submitted whatever this says.
-  const liveHalted = network.mode === "live" && !mainnetSwitchedOn();
-  const unavailableReason = alreadyPaid
-    ? null
-    : !connected
-      ? `${network.name} is not reachable right now, so the payment cannot be prepared. Try again in a moment.`
-      : liveHalted
-        ? "Mainnet payments are paused for maintenance. The invoice stays valid; try again later."
-        : !anchorVerified
-          ? "This invoice is still being anchored on Arc. Payment unlocks after its transaction confirms."
-          : paymentMode === "external" && buildExternalPayment(invoice) === null
-            ? "The payment transaction could not be built for this invoice, so it cannot be paid from a wallet yet."
-            : null;
-  const transaction =
-    alreadyPaid || unavailableReason !== null ? null : buildExternalPayment(invoice);
 
   // The custodial side only exists in the sandbox; on live there is no
   // built-in wallet to price against.
@@ -684,16 +619,7 @@ router.get("/invoices/:invoiceId/pay-preview", async (req, res) => {
       explorerBaseUrl: network.explorerBaseUrl,
       faucetUrl: network.faucetUrl,
       paymentMode,
-      transaction:
-        transaction === null
-          ? null
-          : {
-              chainId: transaction.chainId,
-              chainIdHex: `0x${transaction.chainId.toString(16)}`,
-              to: transaction.to,
-              data: transaction.data,
-              value: transaction.value,
-            },
+      transaction,
       amountUsdc: fmt2(invoice.amountUsdc),
       feeEstimateUsdc: feeWei === null ? null : formatFeeUsdc(feeWei),
       totalUsdc: totalWei === null ? null : formatFeeUsdc(totalWei),
@@ -754,6 +680,14 @@ router.get("/invoices/:invoiceId/envelope", async (req, res) => {
       // grant hint below.
       const names = await namesById();
       const otherId = isOwner ? invoice.clientId : invoice.freelancerId;
+      if (otherId === null) {
+        // Sent by link: no second account holds a copy to re-share.
+        res.status(409).json({
+          error:
+            "This envelope was sealed for a key you no longer have, and no other account holds a copy. If you still have the link you sent, open that to read the invoice.",
+        });
+        return;
+      }
       res.status(409).json({
         error: `This envelope was sealed for a key you no longer have. Ask ${
           names.get(otherId) ?? "the other party"
@@ -851,10 +785,12 @@ router.post("/invoices/:invoiceId/rewrap", async (req, res) => {
     }
     const otherId =
       userId === invoice.freelancerId ? invoice.clientId : invoice.freelancerId;
-    const otherName = names.get(otherId) ?? "The other party";
+    const otherName = names.get(otherId ?? "") ?? "The other party";
     res.status(409).json({
       error:
-        result.reason === "caller_locked"
+        result.reason === "no_counterparty"
+          ? "This invoice was sent by link, so there is no other account to re-share it with."
+          : result.reason === "caller_locked"
           ? "Your own copy of this envelope key is gone too, so there is nothing you could re-share. Only someone who can still open this envelope can restore access."
           : result.reason === "counterparty_has_key"
             ? `${otherName} already holds a working key for this envelope - nothing to re-share.`

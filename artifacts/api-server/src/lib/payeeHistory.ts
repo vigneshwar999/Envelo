@@ -35,6 +35,9 @@ export async function payeeHistoryOf(
   invoice: InvoiceRow,
   payeeNow: string | null,
 ): Promise<PayeeHistory> {
+  // Sent by link: Envelo doesn't know who the client is, so it has no history.
+  // Their own browser keeps one instead.
+  if (invoice.clientId === null) return comparePayee(payeeNow, null);
   const [last] = await db
     .select({
       payeeAddress: invoicesTable.payeeAddress,

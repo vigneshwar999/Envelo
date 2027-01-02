@@ -84,6 +84,10 @@ export async function notifyClientOfNewInvoice(
   creatorName: string | null | undefined,
   send: SendPushFn = sendExpoPush,
 ): Promise<InvoicePushOutcome> {
+  // Sent by link: nobody with an account to tell.
+  if (invoice.clientId === null) {
+    return { outcome: "no_device", deviceCount: 0, staleTokensDropped: 0 };
+  }
   const devices = await db
     .select()
     .from(pushTokensTable)

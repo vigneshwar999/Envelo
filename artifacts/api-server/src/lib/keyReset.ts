@@ -67,6 +67,7 @@ export type RewrapResult =
       ok: false;
       reason:
         | "not_a_party"
+        | "no_counterparty"
         | "caller_locked"
         | "counterparty_has_key"
         | "counterparty_keyless"
@@ -122,6 +123,8 @@ export async function rewrapForCounterparty(
   if (!isParty) return { ok: false, reason: "not_a_party" };
   const counterpartyId =
     callerId === invoice.freelancerId ? invoice.clientId : invoice.freelancerId;
+  // Sent by link: there is no second account.
+  if (counterpartyId === null) return { ok: false, reason: "no_counterparty" };
   return await db.transaction(async (tx) => {
     const [counterparty] = await tx
       .select()

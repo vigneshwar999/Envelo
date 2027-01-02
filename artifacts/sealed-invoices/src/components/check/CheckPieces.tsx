@@ -44,7 +44,17 @@ export function FullAddress({ address, unlike, testId }: { address: string; unli
   );
 }
 
-export function CopyButton({ text, label, testId }: { text: string; label: string; testId?: string }) {
+export function CopyButton({
+  text,
+  label,
+  testId,
+  className = `${ghostButton} gap-1.5 !px-3 !py-1.5`,
+}: {
+  text: string;
+  label: string;
+  testId?: string;
+  className?: string;
+}) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -59,7 +69,7 @@ export function CopyButton({ text, label, testId }: { text: string; label: strin
     timer.current = setTimeout(() => setState('idle'), 2000);
   };
   return (
-    <button type="button" onClick={() => void copy()} className={`${ghostButton} gap-1.5 !px-3 !py-1.5`} data-testid={testId}>
+    <button type="button" onClick={() => void copy()} className={className} data-testid={testId}>
       {state === 'copied' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       <span aria-live="polite">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy by hand' : label}</span>
     </button>
