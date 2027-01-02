@@ -46,6 +46,11 @@ import type {
   Invoice,
   InvoiceEvent,
   InvoiceInput,
+  InvoiceLinkInput,
+  InvoiceLinkResult,
+  LinkInvoiceInput,
+  LinkInvoiceResult,
+  LinkPinInput,
   LookupUserRequest,
   LookupUserResult,
   MyCheckPageResult,
@@ -57,6 +62,13 @@ import type {
   PayoutChangeApproval,
   PayoutChangeStatus,
   PublicCheckPage,
+  PublicLink,
+  PublicLinkAccess,
+  PublicLinkOpenInput,
+  PublicLinkOpened,
+  PublicLinkPayment,
+  PublicLinkPaymentInput,
+  PublicLinkPaymentResult,
   PublicMetrics,
   PushTokenInput,
   PushTokenRegistration,
@@ -3799,6 +3811,657 @@ export const useClaimInvite = <TError = ErrorType<ApiMessage | UnauthorizedRespo
         TContext
       > => {
       return useMutation(getClaimInviteMutationOptions(options));
+    }
+
+export const getCreateLinkInvoiceUrl = () => {
+
+
+
+
+  return `/api/invoices/by-link`
+}
+
+/**
+ * @summary Seal an invoice and make a private link for it. No client account is involved.
+ */
+export const createLinkInvoice = async (linkInvoiceInput: LinkInvoiceInput, options?: Parameters<typeof customFetch>[1]): Promise<LinkInvoiceResult> => {
+
+  return customFetch<LinkInvoiceResult>(getCreateLinkInvoiceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(linkInvoiceInput)
+  }
+);}
+
+
+
+
+
+export const getCreateLinkInvoiceMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLinkInvoice>>, TError,{data: BodyType<LinkInvoiceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLinkInvoice>>, TError,{data: BodyType<LinkInvoiceInput>}, TContext> => {
+
+const mutationKey = ['createLinkInvoice'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLinkInvoice>>, {data: BodyType<LinkInvoiceInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createLinkInvoice(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLinkInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof createLinkInvoice>>>
+    export type CreateLinkInvoiceMutationBody = BodyType<LinkInvoiceInput>
+    export type CreateLinkInvoiceMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Seal an invoice and make a private link for it. No client account is involved.
+ */
+export const useCreateLinkInvoice = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLinkInvoice>>, TError,{data: BodyType<LinkInvoiceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createLinkInvoice>>,
+        TError,
+        {data: BodyType<LinkInvoiceInput>},
+        TContext
+      > => {
+      return useMutation(getCreateLinkInvoiceMutationOptions(options));
+    }
+
+export const getGetInvoiceLinkUrl = (invoiceId: string,) => {
+
+
+
+
+  return `/api/invoices/${invoiceId}/link`
+}
+
+/**
+ * @summary The sender's own view of the latest link for an invoice
+ */
+export const getInvoiceLink = async (invoiceId: string, options?: Parameters<typeof customFetch>[1]): Promise<InvoiceLinkResult> => {
+
+  return customFetch<InvoiceLinkResult>(getGetInvoiceLinkUrl(invoiceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInvoiceLinkQueryKey = (invoiceId: string,) => {
+    return [
+    `/api/invoices/${invoiceId}/link`
+    ] as const;
+    }
+
+
+export const getGetInvoiceLinkQueryOptions = <TData = Awaited<ReturnType<typeof getInvoiceLink>>, TError = ErrorType<UnauthorizedResponse | ApiMessage>>(invoiceId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInvoiceLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInvoiceLinkQueryKey(invoiceId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvoiceLink>>> = ({ signal }) => getInvoiceLink(invoiceId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: invoiceId !== null && invoiceId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInvoiceLink>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInvoiceLinkQueryResult = NonNullable<Awaited<ReturnType<typeof getInvoiceLink>>>
+export type GetInvoiceLinkQueryError = ErrorType<UnauthorizedResponse | ApiMessage>
+
+
+/**
+ * @summary The sender's own view of the latest link for an invoice
+ */
+
+export function useGetInvoiceLink<TData = Awaited<ReturnType<typeof getInvoiceLink>>, TError = ErrorType<UnauthorizedResponse | ApiMessage>>(
+ invoiceId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInvoiceLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInvoiceLinkQueryOptions(invoiceId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReplaceInvoiceLinkUrl = (invoiceId: string,) => {
+
+
+
+
+  return `/api/invoices/${invoiceId}/link`
+}
+
+/**
+ * @summary Make a new link after the old one was turned off
+ */
+export const replaceInvoiceLink = async (invoiceId: string,
+    invoiceLinkInput: InvoiceLinkInput, options?: Parameters<typeof customFetch>[1]): Promise<InvoiceLinkResult> => {
+
+  return customFetch<InvoiceLinkResult>(getReplaceInvoiceLinkUrl(invoiceId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(invoiceLinkInput)
+  }
+);}
+
+
+
+
+
+export const getReplaceInvoiceLinkMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceInvoiceLink>>, TError,{invoiceId: string;data: BodyType<InvoiceLinkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof replaceInvoiceLink>>, TError,{invoiceId: string;data: BodyType<InvoiceLinkInput>}, TContext> => {
+
+const mutationKey = ['replaceInvoiceLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replaceInvoiceLink>>, {invoiceId: string;data: BodyType<InvoiceLinkInput>}> = (props) => {
+          const {invoiceId,data} = props ?? {};
+
+          return  replaceInvoiceLink(invoiceId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplaceInvoiceLinkMutationResult = NonNullable<Awaited<ReturnType<typeof replaceInvoiceLink>>>
+    export type ReplaceInvoiceLinkMutationBody = BodyType<InvoiceLinkInput>
+    export type ReplaceInvoiceLinkMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Make a new link after the old one was turned off
+ */
+export const useReplaceInvoiceLink = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceInvoiceLink>>, TError,{invoiceId: string;data: BodyType<InvoiceLinkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof replaceInvoiceLink>>,
+        TError,
+        {invoiceId: string;data: BodyType<InvoiceLinkInput>},
+        TContext
+      > => {
+      return useMutation(getReplaceInvoiceLinkMutationOptions(options));
+    }
+
+export const getTurnOffInvoiceLinkUrl = (invoiceId: string,) => {
+
+
+
+
+  return `/api/invoices/${invoiceId}/link`
+}
+
+/**
+ * @summary Turn the link off for good. Its copy of the key is deleted.
+ */
+export const turnOffInvoiceLink = async (invoiceId: string, options?: Parameters<typeof customFetch>[1]): Promise<InvoiceLinkResult> => {
+
+  return customFetch<InvoiceLinkResult>(getTurnOffInvoiceLinkUrl(invoiceId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getTurnOffInvoiceLinkMutationOptions = <TError = ErrorType<UnauthorizedResponse | ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof turnOffInvoiceLink>>, TError,{invoiceId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof turnOffInvoiceLink>>, TError,{invoiceId: string}, TContext> => {
+
+const mutationKey = ['turnOffInvoiceLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof turnOffInvoiceLink>>, {invoiceId: string}> = (props) => {
+          const {invoiceId} = props ?? {};
+
+          return  turnOffInvoiceLink(invoiceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TurnOffInvoiceLinkMutationResult = NonNullable<Awaited<ReturnType<typeof turnOffInvoiceLink>>>
+
+    export type TurnOffInvoiceLinkMutationError = ErrorType<UnauthorizedResponse | ApiMessage>
+
+    /**
+ * @summary Turn the link off for good. Its copy of the key is deleted.
+ */
+export const useTurnOffInvoiceLink = <TError = ErrorType<UnauthorizedResponse | ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof turnOffInvoiceLink>>, TError,{invoiceId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof turnOffInvoiceLink>>,
+        TError,
+        {invoiceId: string},
+        TContext
+      > => {
+      return useMutation(getTurnOffInvoiceLinkMutationOptions(options));
+    }
+
+export const getSetInvoiceLinkPinUrl = (invoiceId: string,) => {
+
+
+
+
+  return `/api/invoices/${invoiceId}/link/pin`
+}
+
+/**
+ * @summary Set a new PIN, or remove it. Also unlocks the link.
+ */
+export const setInvoiceLinkPin = async (invoiceId: string,
+    linkPinInput: LinkPinInput, options?: Parameters<typeof customFetch>[1]): Promise<InvoiceLinkResult> => {
+
+  return customFetch<InvoiceLinkResult>(getSetInvoiceLinkPinUrl(invoiceId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(linkPinInput)
+  }
+);}
+
+
+
+
+
+export const getSetInvoiceLinkPinMutationOptions = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setInvoiceLinkPin>>, TError,{invoiceId: string;data: BodyType<LinkPinInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setInvoiceLinkPin>>, TError,{invoiceId: string;data: BodyType<LinkPinInput>}, TContext> => {
+
+const mutationKey = ['setInvoiceLinkPin'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setInvoiceLinkPin>>, {invoiceId: string;data: BodyType<LinkPinInput>}> = (props) => {
+          const {invoiceId,data} = props ?? {};
+
+          return  setInvoiceLinkPin(invoiceId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetInvoiceLinkPinMutationResult = NonNullable<Awaited<ReturnType<typeof setInvoiceLinkPin>>>
+    export type SetInvoiceLinkPinMutationBody = BodyType<LinkPinInput>
+    export type SetInvoiceLinkPinMutationError = ErrorType<ApiMessage | UnauthorizedResponse>
+
+    /**
+ * @summary Set a new PIN, or remove it. Also unlocks the link.
+ */
+export const useSetInvoiceLinkPin = <TError = ErrorType<ApiMessage | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setInvoiceLinkPin>>, TError,{invoiceId: string;data: BodyType<LinkPinInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setInvoiceLinkPin>>,
+        TError,
+        {invoiceId: string;data: BodyType<LinkPinInput>},
+        TContext
+      > => {
+      return useMutation(getSetInvoiceLinkPinMutationOptions(options));
+    }
+
+export const getOpenPublicLinkUrl = (linkId: string,) => {
+
+
+
+
+  return `/api/public/links/${linkId}/open`
+}
+
+/**
+ * @summary Load a sealed invoice by link. Until the PIN is right, only the sender's name comes back.
+ */
+export const openPublicLink = async (linkId: string,
+    publicLinkOpenInput: PublicLinkOpenInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicLink> => {
+
+  return customFetch<PublicLink>(getOpenPublicLinkUrl(linkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(publicLinkOpenInput)
+  }
+);}
+
+
+
+
+
+export const getOpenPublicLinkMutationOptions = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openPublicLink>>, TError,{linkId: string;data: BodyType<PublicLinkOpenInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof openPublicLink>>, TError,{linkId: string;data: BodyType<PublicLinkOpenInput>}, TContext> => {
+
+const mutationKey = ['openPublicLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof openPublicLink>>, {linkId: string;data: BodyType<PublicLinkOpenInput>}> = (props) => {
+          const {linkId,data} = props ?? {};
+
+          return  openPublicLink(linkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenPublicLinkMutationResult = NonNullable<Awaited<ReturnType<typeof openPublicLink>>>
+    export type OpenPublicLinkMutationBody = BodyType<PublicLinkOpenInput>
+    export type OpenPublicLinkMutationError = ErrorType<ApiMessage>
+
+    /**
+ * @summary Load a sealed invoice by link. Until the PIN is right, only the sender's name comes back.
+ */
+export const useOpenPublicLink = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openPublicLink>>, TError,{linkId: string;data: BodyType<PublicLinkOpenInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof openPublicLink>>,
+        TError,
+        {linkId: string;data: BodyType<PublicLinkOpenInput>},
+        TContext
+      > => {
+      return useMutation(getOpenPublicLinkMutationOptions(options));
+    }
+
+export const getMarkPublicLinkOpenedUrl = (linkId: string,) => {
+
+
+
+
+  return `/api/public/links/${linkId}/opened`
+}
+
+/**
+ * @summary Say that a browser unlocked the invoice. Only the first time is kept.
+ */
+export const markPublicLinkOpened = async (linkId: string,
+    publicLinkAccess: PublicLinkAccess, options?: Parameters<typeof customFetch>[1]): Promise<PublicLinkOpened> => {
+
+  return customFetch<PublicLinkOpened>(getMarkPublicLinkOpenedUrl(linkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(publicLinkAccess)
+  }
+);}
+
+
+
+
+
+export const getMarkPublicLinkOpenedMutationOptions = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPublicLinkOpened>>, TError,{linkId: string;data: BodyType<PublicLinkAccess>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markPublicLinkOpened>>, TError,{linkId: string;data: BodyType<PublicLinkAccess>}, TContext> => {
+
+const mutationKey = ['markPublicLinkOpened'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markPublicLinkOpened>>, {linkId: string;data: BodyType<PublicLinkAccess>}> = (props) => {
+          const {linkId,data} = props ?? {};
+
+          return  markPublicLinkOpened(linkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkPublicLinkOpenedMutationResult = NonNullable<Awaited<ReturnType<typeof markPublicLinkOpened>>>
+    export type MarkPublicLinkOpenedMutationBody = BodyType<PublicLinkAccess>
+    export type MarkPublicLinkOpenedMutationError = ErrorType<ApiMessage>
+
+    /**
+ * @summary Say that a browser unlocked the invoice. Only the first time is kept.
+ */
+export const useMarkPublicLinkOpened = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPublicLinkOpened>>, TError,{linkId: string;data: BodyType<PublicLinkAccess>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markPublicLinkOpened>>,
+        TError,
+        {linkId: string;data: BodyType<PublicLinkAccess>},
+        TContext
+      > => {
+      return useMutation(getMarkPublicLinkOpenedMutationOptions(options));
+    }
+
+export const getGetPublicLinkPaymentUrl = (linkId: string,) => {
+
+
+
+
+  return `/api/public/links/${linkId}/payment`
+}
+
+/**
+ * @summary Where the invoice stands on Arc, and the exact transaction that pays it
+ */
+export const getPublicLinkPayment = async (linkId: string,
+    publicLinkAccess: PublicLinkAccess, options?: Parameters<typeof customFetch>[1]): Promise<PublicLinkPayment> => {
+
+  return customFetch<PublicLinkPayment>(getGetPublicLinkPaymentUrl(linkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(publicLinkAccess)
+  }
+);}
+
+
+
+
+
+export const getGetPublicLinkPaymentMutationOptions = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getPublicLinkPayment>>, TError,{linkId: string;data: BodyType<PublicLinkAccess>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getPublicLinkPayment>>, TError,{linkId: string;data: BodyType<PublicLinkAccess>}, TContext> => {
+
+const mutationKey = ['getPublicLinkPayment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getPublicLinkPayment>>, {linkId: string;data: BodyType<PublicLinkAccess>}> = (props) => {
+          const {linkId,data} = props ?? {};
+
+          return  getPublicLinkPayment(linkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetPublicLinkPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof getPublicLinkPayment>>>
+    export type GetPublicLinkPaymentMutationBody = BodyType<PublicLinkAccess>
+    export type GetPublicLinkPaymentMutationError = ErrorType<ApiMessage>
+
+    /**
+ * @summary Where the invoice stands on Arc, and the exact transaction that pays it
+ */
+export const useGetPublicLinkPayment = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getPublicLinkPayment>>, TError,{linkId: string;data: BodyType<PublicLinkAccess>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getPublicLinkPayment>>,
+        TError,
+        {linkId: string;data: BodyType<PublicLinkAccess>},
+        TContext
+      > => {
+      return useMutation(getGetPublicLinkPaymentMutationOptions(options));
+    }
+
+export const getSubmitPublicLinkPaymentUrl = (linkId: string,) => {
+
+
+
+
+  return `/api/public/links/${linkId}/payment-submitted`
+}
+
+/**
+ * @summary Hand over the hash of a payment. It counts only once Arc confirms it.
+ */
+export const submitPublicLinkPayment = async (linkId: string,
+    publicLinkPaymentInput: PublicLinkPaymentInput, options?: Parameters<typeof customFetch>[1]): Promise<PublicLinkPaymentResult> => {
+
+  return customFetch<PublicLinkPaymentResult>(getSubmitPublicLinkPaymentUrl(linkId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(publicLinkPaymentInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitPublicLinkPaymentMutationOptions = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPublicLinkPayment>>, TError,{linkId: string;data: BodyType<PublicLinkPaymentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitPublicLinkPayment>>, TError,{linkId: string;data: BodyType<PublicLinkPaymentInput>}, TContext> => {
+
+const mutationKey = ['submitPublicLinkPayment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitPublicLinkPayment>>, {linkId: string;data: BodyType<PublicLinkPaymentInput>}> = (props) => {
+          const {linkId,data} = props ?? {};
+
+          return  submitPublicLinkPayment(linkId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitPublicLinkPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof submitPublicLinkPayment>>>
+    export type SubmitPublicLinkPaymentMutationBody = BodyType<PublicLinkPaymentInput>
+    export type SubmitPublicLinkPaymentMutationError = ErrorType<ApiMessage>
+
+    /**
+ * @summary Hand over the hash of a payment. It counts only once Arc confirms it.
+ */
+export const useSubmitPublicLinkPayment = <TError = ErrorType<ApiMessage>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPublicLinkPayment>>, TError,{linkId: string;data: BodyType<PublicLinkPaymentInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitPublicLinkPayment>>,
+        TError,
+        {linkId: string;data: BodyType<PublicLinkPaymentInput>},
+        TContext
+      > => {
+      return useMutation(getSubmitPublicLinkPaymentMutationOptions(options));
     }
 
 export const getGetDashboardSummaryUrl = () => {

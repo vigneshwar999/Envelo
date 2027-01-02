@@ -64,6 +64,21 @@ const sections: LegalSection[] = [
             key, so we can&apos;t use it.
             Taking the page down deletes it and its history.
           </li>
+          <li>
+            <strong>Envelo Link.</strong> If you send an invoice by link,
+            anyone with the link can open it without an account and see all of
+            it, including your payout wallet. If you set a PIN, they see only
+            your name until they enter it. The key that opens the invoice is in
+            the link, and browsers don&apos;t send that part to us. We keep a
+            locked copy of that key so you can copy the link again, and we
+            can&apos;t open it. Turning the link off deletes that copy, and the
+            link never works again. We check the PIN when someone enters it
+            and store only a scrambled version. We save when the link was
+            first opened, not who opened it. Your client&apos;s name stays
+            sealed in the invoice. Their browser remembers the wallets that
+            invoices asked them to pay, so it can warn them if one changes.
+            That list isn&apos;t sent to us.
+          </li>
         </ul>
       </>
     ),
@@ -338,7 +353,7 @@ export default function Privacy() {
       accent="What we can and cannot see."
       titleTestId="text-privacy-title"
       intro="Exactly what Envelo can see, what it cannot, and what lands on a public blockchain - in the same plain language as the rest of the product."
-      lastUpdated="August 30, 2026"
+      lastUpdated="January 2, 2027"
       summaryItems={[
         <>
           Sensitive invoice fields are{" "}

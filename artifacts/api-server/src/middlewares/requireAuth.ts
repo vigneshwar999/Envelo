@@ -6,6 +6,12 @@ export interface AuthedRequest extends Request {
   userId?: string;
 }
 
+/** The signed-in person, or null. For public routes that treat them differently. */
+export function signedInUserId(req: Request): string | null {
+  const auth = getAuth(req);
+  return (auth?.sessionClaims?.["userId"] as string | undefined) || auth?.userId || null;
+}
+
 /**
  * Every protected route derives WHO is acting from the Clerk session - never
  * from ids sent in the request body or path. That is the core security fix
@@ -17,9 +23,7 @@ export function requireAuth(
   res: Response,
   next: NextFunction,
 ): void {
-  const auth = getAuth(req);
-  const userId =
-    (auth?.sessionClaims?.["userId"] as string | undefined) || auth?.userId;
+  const userId = signedInUserId(req);
   if (!userId) {
     res.status(401).json({ error: "Please sign in to use Sealed Invoices." });
     return;

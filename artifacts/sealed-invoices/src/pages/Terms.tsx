@@ -67,11 +67,12 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          You need an account to send or receive invoices. Sign-in is handled
-          by Clerk, our authentication provider. You agree to provide accurate
-          information, keep your sign-in credentials to yourself, and accept
-          responsibility for what happens under your account. One account per
-          person, please.
+          You need an account to send invoices, or to receive them by email.
+          You can open and pay an invoice sent by link without one. Sign-in is
+          handled by Clerk, our authentication provider. You agree to provide
+          accurate information, keep your sign-in credentials to yourself, and
+          accept responsibility for what happens under your account. One
+          account per person, please.
         </p>
         <p>
           We may suspend or remove accounts that break these terms or put
@@ -86,7 +87,8 @@ const sections: LegalSection[] = [
       <>
         <p>
           Sealed invoice contents can only be opened with your private
-          envelope key. That key lives in your browser.{" "}
+          envelope key, or with the link, if you sent the invoice by link.
+          That key lives in your browser.{" "}
           <strong>
             Envelo never receives your private key or your backup passphrase
           </strong>
@@ -123,6 +125,11 @@ const sections: LegalSection[] = [
           <li>
             <strong>Envelo</strong> stores those workflow details in readable
             form to operate the service, alongside ciphertext it cannot read.
+          </li>
+          <li>
+            <strong>Anyone with an invoice&apos;s link</strong> can see all of
+            it until you turn the link off. If you set a PIN, they need that
+            too.
           </li>
           <li>
             <strong>Anyone at all</strong> can see the onchain records: the
@@ -270,7 +277,7 @@ export default function Terms() {
       accent="In plain language."
       titleTestId="text-terms-title"
       intro="The plain-language agreement for using Envelo on Arc Testnet and Arc Mainnet, where the paperwork is sealed and the proof is public."
-      lastUpdated="August 30, 2026"
+      lastUpdated="January 2, 2027"
       summaryItems={[
         <>
           Testnet uses <strong>test USDC on Arc Testnet</strong>. Mainnet invoices

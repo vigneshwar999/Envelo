@@ -17,8 +17,13 @@ export interface Invoice {
   status: InvoiceStatus;
   amountUsdc: string;
   freelancerId: string;
-  clientId: string;
+  /**
+     * Null on an invoice sent by link. Envelo is never told who that client is.
+     * @nullable
+     */
+  clientId: string | null;
   freelancerName: string;
+  /** The client's display name, or "By link" when clientId is null. */
   clientName: string;
   /** @nullable */
   dueDate?: string | null;

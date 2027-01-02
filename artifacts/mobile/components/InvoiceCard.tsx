@@ -18,7 +18,9 @@ export function InvoiceCard(props: {
   const iAmClient = invoice.clientId === myUserId;
   const counterparty = iAmClient
     ? `From ${invoice.freelancerName}`
-    : `To ${invoice.clientName}`;
+    : invoice.clientId === null
+      ? "By link"
+      : `To ${invoice.clientName}`;
   const awaiting = invoice.status === "awaiting_payment";
 
   return (

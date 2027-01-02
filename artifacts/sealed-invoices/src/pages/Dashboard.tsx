@@ -200,12 +200,16 @@ function InvoiceRow({ invoice, currentUserId }: { invoice: Invoice; currentUserI
   let counterparty: string;
   if (isCreator) {
     roleLabel = 'Sent';
-    counterparty = `To ${invoice.clientName}`;
+    // Sent by link: Envelo isn't told who the client is.
+    counterparty = invoice.clientId === null ? 'By link' : `To ${invoice.clientName}`;
   } else if (isClient) {
     roleLabel = 'Received';
     counterparty = `From ${invoice.freelancerName}`;
   } else {
-    counterparty = `${invoice.freelancerName} to ${invoice.clientName}`;
+    counterparty =
+      invoice.clientId === null
+        ? `From ${invoice.freelancerName}, by link`
+        : `${invoice.freelancerName} to ${invoice.clientName}`;
   }
 
   return (

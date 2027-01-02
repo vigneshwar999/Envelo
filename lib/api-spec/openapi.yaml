@@ -24,6 +24,8 @@ tags:
     description: Invoices for people who have no account yet
   - name: check
     description: Payment pages people can check before they pay
+  - name: links
+    description: Invoices a client opens and pays by link, without an account
   - name: dashboard
     description: Aggregated overview data for the signed-in user
 paths:
@@ -1527,6 +1529,318 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiMessage"
+  /invoices/by-link:
+    post:
+      operationId: createLinkInvoice
+      tags: [links]
+      summary: Seal an invoice and make a private link for it. No client account is involved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkInvoiceInput"
+      responses:
+        "201":
+          description: The invoice and its link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkInvoiceResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Cannot create right now (key changed, payout wallet missing, ...)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "429":
+          description: Too many invoices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /invoices/{invoiceId}/link:
+    get:
+      operationId: getInvoiceLink
+      tags: [links]
+      summary: The sender's own view of the latest link for an invoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The link, or null when the invoice was not sent by link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceLinkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+    post:
+      operationId: replaceInvoiceLink
+      tags: [links]
+      summary: Make a new link after the old one was turned off
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceLinkInput"
+      responses:
+        "201":
+          description: The new link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceLinkResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: A link is still on, or this invoice has a client account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+    delete:
+      operationId: turnOffInvoiceLink
+      tags: [links]
+      summary: Turn the link off for good. Its copy of the key is deleted.
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The link, now off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceLinkResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or no link is on
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /invoices/{invoiceId}/link/pin:
+    put:
+      operationId: setInvoiceLinkPin
+      tags: [links]
+      summary: Set a new PIN, or remove it. Also unlocks the link.
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkPinInput"
+      responses:
+        "200":
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceLinkResult"
+        "400":
+          description: Not a 6-digit PIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Not found, or no link is on
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /public/links/{linkId}/open:
+    post:
+      operationId: openPublicLink
+      tags: [links]
+      summary: Load a sealed invoice by link. Until the PIN is right, only the sender's name comes back.
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicLinkOpenInput"
+      responses:
+        "200":
+          description: The sealed invoice, or what is still needed to get it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLink"
+        "404":
+          description: No such link, or it was turned off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /public/links/{linkId}/opened:
+    post:
+      operationId: markPublicLinkOpened
+      tags: [links]
+      summary: Say that a browser unlocked the invoice. Only the first time is kept.
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicLinkAccess"
+      responses:
+        "200":
+          description: Noted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLinkOpened"
+        "403":
+          description: The PIN changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "404":
+          description: No such link, or it was turned off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /public/links/{linkId}/payment:
+    post:
+      operationId: getPublicLinkPayment
+      tags: [links]
+      summary: Where the invoice stands on Arc, and the exact transaction that pays it
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicLinkAccess"
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLinkPayment"
+        "403":
+          description: The PIN changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "404":
+          description: No such link, or it was turned off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+  /public/links/{linkId}/payment-submitted:
+    post:
+      operationId: submitPublicLinkPayment
+      tags: [links]
+      summary: Hand over the hash of a payment. It counts only once Arc confirms it.
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicLinkPaymentInput"
+      responses:
+        "200":
+          description: paid = verified on Arc; pending = not confirmed yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLinkPaymentResult"
+        "400":
+          description: Not a transaction hash
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "403":
+          description: The PIN changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "404":
+          description: No such link, or it was turned off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
+        "409":
+          description: That transaction did not pay this invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMessage"
   /dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -2058,9 +2372,13 @@ components:
           enum: [awaiting_payment, paid]
         amountUsdc: { type: string }
         freelancerId: { type: string }
-        clientId: { type: string }
+        clientId:
+          type: ["string", "null"]
+          description: Null on an invoice sent by link. Envelo is never told who that client is.
         freelancerName: { type: string }
-        clientName: { type: string }
+        clientName:
+          type: string
+          description: The client's display name, or "By link" when clientId is null.
         dueDate: { type: ["string", "null"] }
         fingerprint: { type: string }
         anchorStatus:
@@ -2226,6 +2544,189 @@ components:
       required: [invoiceId]
       properties:
         invoiceId: { type: string }
+    LinkInvoiceInput:
+      type: object
+      required:
+        [invoiceNumber, amountUsdc, fingerprint, ciphertext, senderWrappedKey, senderPublicKeyJwk, linkWrappedKey, ownerLinkKey]
+      properties:
+        invoiceNumber: { type: string }
+        amountUsdc:
+          type: string
+          description: Decimal amount as a string, e.g. "125.50"
+        dueDate: { type: ["string", "null"] }
+        fingerprint:
+          type: string
+          description: SHA-256 hex of the canonical plaintext document, computed in the browser
+        ciphertext:
+          type: string
+          description: Base64 AES-GCM sealed envelope, encrypted in the browser
+        senderWrappedKey:
+          type: string
+          description: The sender's own RSA-OAEP wrapped copy of the AES key
+        senderPublicKeyJwk:
+          type: string
+          description: Echo of the exact registered key the sender's copy was wrapped for
+        linkWrappedKey:
+          type: string
+          description: The AES key wrapped with the link key (base64 iv + AES-GCM). The link key itself only ever lives in the link's #fragment.
+        ownerLinkKey:
+          type: string
+          description: The link key sealed with the AES key, so only someone who can open the invoice can see the link again
+        pin:
+          type: ["string", "null"]
+          description: Optional 6-digit PIN. Stored as a salted hash.
+    LinkInvoiceResult:
+      type: object
+      required: [invoice, link]
+      properties:
+        invoice:
+          $ref: "#/components/schemas/Invoice"
+        link:
+          $ref: "#/components/schemas/InvoiceLink"
+    InvoiceLinkInput:
+      type: object
+      required: [linkWrappedKey, ownerLinkKey]
+      properties:
+        linkWrappedKey: { type: string }
+        ownerLinkKey: { type: string }
+        pin: { type: ["string", "null"] }
+    LinkPinInput:
+      type: object
+      required: [pin]
+      properties:
+        pin:
+          type: ["string", "null"]
+          description: The new 6-digit PIN, or null to remove it
+    InvoiceLink:
+      type: object
+      required: [id, ownerLinkKey, hasPin, pinLocked, openedAt, turnedOffAt, createdAt]
+      properties:
+        id: { type: string }
+        ownerLinkKey:
+          type: ["string", "null"]
+          description: Null once the link is off
+        hasPin: { type: boolean }
+        pinLocked:
+          type: boolean
+          description: Too many wrong PINs. A new PIN unlocks it.
+        openedAt: { type: ["string", "null"] }
+        turnedOffAt: { type: ["string", "null"] }
+        createdAt: { type: string }
+    InvoiceLinkResult:
+      type: object
+      required: [link]
+      properties:
+        link:
+          oneOf:
+            - $ref: "#/components/schemas/InvoiceLink"
+            - type: "null"
+    PublicLinkOpenInput:
+      type: object
+      properties:
+        pin: { type: ["string", "null"] }
+        accessToken:
+          type: ["string", "null"]
+          description: From an earlier right PIN in this browser tab
+    PublicLinkAccess:
+      type: object
+      required: [accessToken]
+      properties:
+        accessToken: { type: string }
+    PublicLinkOpened:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    PublicLinkInvoice:
+      type: object
+      description: What the server knows about the invoice. Title, line items, notes and the client's name are only in the ciphertext.
+      required:
+        [
+          id,
+          invoiceNumber,
+          status,
+          amountUsdc,
+          dueDate,
+          fingerprint,
+          anchorStatus,
+          anchorTxHash,
+          payTxHash,
+          paidAt,
+          payerAddress,
+          payeeAddress,
+          chainId,
+          networkName,
+          explorerBaseUrl,
+        ]
+      properties:
+        id: { type: string }
+        invoiceNumber: { type: string }
+        status:
+          type: string
+          enum: [awaiting_payment, paid]
+        amountUsdc: { type: string }
+        dueDate: { type: ["string", "null"] }
+        fingerprint: { type: string }
+        anchorStatus:
+          type: string
+          enum: [pending, anchored, unavailable]
+        anchorTxHash: { type: ["string", "null"] }
+        payTxHash: { type: ["string", "null"] }
+        paidAt: { type: ["string", "null"] }
+        payerAddress: { type: ["string", "null"] }
+        payeeAddress: { type: ["string", "null"] }
+        chainId: { type: number }
+        networkName: { type: string }
+        explorerBaseUrl: { type: string }
+    PublicLink:
+      type: object
+      required: [state, hasPin, senderName, wrongPin, triesLeft, accessToken, linkWrappedKey, ciphertext, invoice]
+      properties:
+        state:
+          type: string
+          enum: [open, pin, locked]
+        senderName: { type: string }
+        hasPin:
+          type: boolean
+        wrongPin: { type: boolean }
+        triesLeft:
+          type: ["number", "null"]
+          description: PIN tries left before the link locks. Null when no PIN is being asked for.
+        accessToken: { type: ["string", "null"] }
+        linkWrappedKey: { type: ["string", "null"] }
+        ciphertext: { type: ["string", "null"] }
+        invoice:
+          oneOf:
+            - $ref: "#/components/schemas/PublicLinkInvoice"
+            - type: "null"
+    PublicLinkPayment:
+      type: object
+      required: [invoice, transaction, unavailableReason]
+      properties:
+        invoice:
+          $ref: "#/components/schemas/PublicLinkInvoice"
+        transaction:
+          oneOf:
+            - $ref: "#/components/schemas/ExternalPaymentTransaction"
+            - type: "null"
+        unavailableReason:
+          type: ["string", "null"]
+          description: Why it can't be paid right now. Null when it can, or when it is already paid.
+    PublicLinkPaymentInput:
+      type: object
+      required: [accessToken, txHash]
+      properties:
+        accessToken: { type: string }
+        txHash: { type: string }
+    PublicLinkPaymentResult:
+      type: object
+      required: [status, invoice]
+      properties:
+        status:
+          type: string
+          enum: [paid, pending]
+        invoice:
+          $ref: "#/components/schemas/PublicLinkInvoice"
     GrantInput:
       type: object
       required: [granteeId, expiresAt, wrappedKey, granteePublicKeyJwk]

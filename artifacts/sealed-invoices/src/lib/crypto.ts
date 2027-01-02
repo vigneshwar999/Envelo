@@ -757,6 +757,107 @@ export async function claimCopyForSelf(
   return bufToB64(wrapped);
 }
 
+// ---------------------------------------------------------------------------
+// Envelo Link: an invoice the client opens with the link alone.
+//
+// Same shape as an invite: the AES key is wrapped with a random LINK KEY that
+// only ever lives in the link's #fragment. The difference is that the link
+// keeps working, so the sender needs to be able to copy it again. Their
+// browser seals the link key with the invoice's own AES key (ownerLinkKey),
+// which means whoever can already open the invoice can see its link, and the
+// server still can't.
+// ---------------------------------------------------------------------------
+
+export interface LinkKeys {
+  linkKey: string;
+  linkWrappedKey: string;
+  ownerLinkKey: string;
+}
+
+async function newLinkKeys(aesKey: CryptoKey): Promise<LinkKeys> {
+  const { claimKey, claimWrappedKey } = await wrapForNewClaimKey(aesKey);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(
+    await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, b64UrlToBytes(claimKey)),
+  );
+  const combined = new Uint8Array(iv.length + sealed.length);
+  combined.set(iv, 0);
+  combined.set(sealed, iv.length);
+  return { linkKey: claimKey, linkWrappedKey: claimWrappedKey, ownerLinkKey: bufToB64(combined.buffer) };
+}
+
+async function openOwnCopy(wrappedKey: string, userId: string): Promise<CryptoKey> {
+  const privKey = await importPrivateKey(userId);
+  return crypto.subtle.unwrapKey(
+    "raw",
+    b64ToBuf(wrappedKey),
+    privKey,
+    { name: "RSA-OAEP" },
+    { name: "AES-GCM" },
+    true,
+    ["encrypt", "decrypt"],
+  );
+}
+
+/** Seal for the sender and for a new link. The link key goes in the link only. */
+export async function sealInvoiceForLink(
+  document: Omit<InvoiceDocument, "nonce"> & { nonce?: string },
+  sender: { userId: string; publicKeyJwk: string },
+): Promise<SealedResult & LinkKeys> {
+  const { sealed, aesKey } = await sealCore(document, [sender]);
+  return { ...sealed, ...(await newLinkKeys(aesKey)) };
+}
+
+/** Sender side: keys for a new link, after the old one was turned off. */
+export async function newLinkKeysForInvoice(ownWrappedKey: string, userId: string): Promise<LinkKeys> {
+  return newLinkKeys(await openOwnCopy(ownWrappedKey, userId));
+}
+
+/** Sender side: the link key again. Throws when this browser can't open the invoice. */
+export async function readOwnerLinkKey(
+  ownerLinkKey: string,
+  ownWrappedKey: string,
+  userId: string,
+): Promise<string> {
+  const aesKey = await openOwnCopy(ownWrappedKey, userId);
+  const combined = new Uint8Array(b64ToBuf(ownerLinkKey));
+  const raw = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: combined.slice(0, 12) },
+    aesKey,
+    combined.slice(12),
+  );
+  return bytesToB64Url(new Uint8Array(raw));
+}
+
+/** Client side: open the invoice with the key from the link. Null when it doesn't fit. */
+export async function openWithLinkKey(
+  ciphertext: string,
+  linkWrappedKey: string,
+  linkKey: string,
+): Promise<InvoiceDocument | null> {
+  try {
+    const wrapped = new Uint8Array(b64ToBuf(linkWrappedKey));
+    const aesKey = await crypto.subtle.unwrapKey(
+      "raw",
+      wrapped.slice(12),
+      await importClaimKey(linkKey, "unwrapKey"),
+      { name: "AES-GCM", iv: wrapped.slice(0, 12) },
+      { name: "AES-GCM" },
+      false,
+      ["decrypt"],
+    );
+    const sealed = new Uint8Array(b64ToBuf(ciphertext));
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: sealed.slice(0, 12) },
+      aesKey,
+      sealed.slice(12),
+    );
+    return JSON.parse(new TextDecoder().decode(plain)) as InvoiceDocument;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Open a sealed envelope with the caller's wrapped key.
  * Throws if this browser doesn't hold the user's private key.
@@ -839,6 +940,17 @@ export interface InvoiceCopyFile {
    * the client's copy of an anchored, unpaid invoice; null for everyone else.
    */
   payment: CopyPayment | null;
+  /** Saved from a paid Envelo Link: the payment this file is a receipt for. */
+  receipt?: InvoiceReceipt;
+}
+
+export interface InvoiceReceipt {
+  amountUsdc: string;
+  paidAt: string | null;
+  payer: string | null;
+  payee: string | null;
+  txHash: string | null;
+  explorerTxUrl: string | null;
 }
 
 /**
@@ -869,6 +981,7 @@ export async function buildInvoiceCopyFile(
     networkName?: string | null;
     /** From buildCopyPayment, which has already checked it against Arc. */
     payment?: CopyPayment | null;
+    receipt?: InvoiceReceipt;
   },
 ): Promise<InvoiceCopyFile> {
   const fingerprint = await computeFingerprint(document);
@@ -930,6 +1043,7 @@ export async function buildInvoiceCopyFile(
     },
     howToVerify: verifyRule + chainClaim,
     payment,
+    ...(info.receipt ? { receipt: info.receipt } : {}),
   };
 }
 
